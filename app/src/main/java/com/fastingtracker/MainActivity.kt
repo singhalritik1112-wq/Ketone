@@ -3,8 +3,10 @@ package com.fastingtracker
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Bundle
+import android.view.Display
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -74,6 +76,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        requestHighRefreshRate()
 
         handleIntent(intent)
 
@@ -156,6 +159,25 @@ class MainActivity : AppCompatActivity() {
         if (intent?.action == NotificationHelper.ACTION_END_FAST) {
             endFastTriggerCount++
             intent.action = null
+        }
+    }
+
+    private fun requestHighRefreshRate() {
+        val displayManager = getSystemService(DisplayManager::class.java)
+        val activeDisplay = (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else null)
+            ?: displayManager?.getDisplay(Display.DEFAULT_DISPLAY)
+            ?: return
+        val currentMode = activeDisplay.mode
+        val bestMode = activeDisplay.supportedModes
+            .filter {
+                it.physicalWidth == currentMode.physicalWidth &&
+                    it.physicalHeight == currentMode.physicalHeight
+            }
+            .maxByOrNull { it.refreshRate }
+            ?: return
+        window.attributes = window.attributes.apply {
+            preferredDisplayModeId = bestMode.modeId
+            preferredRefreshRate = bestMode.refreshRate
         }
     }
 }

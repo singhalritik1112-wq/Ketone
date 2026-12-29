@@ -505,10 +505,10 @@ private fun TimerScreenBody(
             .padding(horizontal = 24.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Top Plan Pill + Streak Pill
+        // Top Plan Pill
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.Start,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
@@ -541,71 +541,9 @@ private fun TimerScreenBody(
                     )
                 }
             }
-
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainer
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_ft_phase_fat_burning),
-                        contentDescription = null,
-                        modifier = Modifier.size(15.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = stringResource(R.string.streak_days_short, currentStreak),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
         }
 
         Spacer(modifier = Modifier.height(20.dp))
-
-        // Clickable Phase Status Pill -> opens 0h..72h Metabolic Timeline Sheet
-        val pillTint = when {
-            !isFasting -> MaterialTheme.colorScheme.secondary
-            isGoalReached -> MaterialTheme.colorScheme.tertiary
-            else -> MaterialTheme.colorScheme.primary
-        }
-        Surface(
-            onClick = onPhasePillClick,
-            shape = CircleShape,
-            color = if (isFasting) fastingColors.fastSoftBg else fastingColors.eatSoftBg
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Icon(
-                    painter = painterResource(phaseIconRes),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = pillTint
-                )
-                Text(
-                    text = phasePillText,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = pillTint,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
-                    contentDescription = null,
-                    modifier = Modifier.size(15.dp),
-                    tint = pillTint.copy(alpha = 0.7f)
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
 
         // Hero Organic Minimal 360° Ring with Clickable Circumference Milestone Nodes & Canvas Halo
         val targetHours = (plan?.fastingHours ?: 16).coerceAtLeast(1)

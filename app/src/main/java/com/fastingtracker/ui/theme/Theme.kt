@@ -14,10 +14,10 @@ import androidx.core.view.WindowCompat
 import com.fastingtracker.domain.model.AppTheme
 
 private val OrganicLightColorScheme = lightColorScheme(
-    primary = AppleBlueLight,
+    primary = AmberCoralLight,
     onPrimary = Color.White,
-    primaryContainer = AppleBlueContainerLight,
-    onPrimaryContainer = OnAppleBlueContainerLight,
+    primaryContainer = AmberContainerLight,
+    onPrimaryContainer = OnAmberContainerLight,
     secondary = SageGreenLight,
     onSecondary = Color.White,
     secondaryContainer = SageContainerLight,
@@ -44,10 +44,10 @@ private val OrganicLightColorScheme = lightColorScheme(
 )
 
 private val OrganicDarkColorScheme = darkColorScheme(
-    primary = AppleBlueDark,
-    onPrimary = Color.White,
-    primaryContainer = AppleBlueContainerDark,
-    onPrimaryContainer = OnAppleBlueContainerDark,
+    primary = AmberCoralDark,
+    onPrimary = Color(0xFF1F120A),
+    primaryContainer = AmberContainerDark,
+    onPrimaryContainer = OnAmberContainerDark,
     secondary = SageGreenDark,
     onSecondary = Color(0xFF0D2118),
     secondaryContainer = SageContainerDark,
@@ -84,7 +84,7 @@ fun FastingTrackerTheme(
         AppTheme.SYSTEM -> isSystemInDarkTheme()
     }
 
-    // Dynamic Color is intentionally disabled so the Apple Blue palette is always used.
+    // Dynamic Color is intentionally disabled so the built-in palette is always used.
     val colorScheme = if (darkTheme) OrganicDarkColorScheme else OrganicLightColorScheme
 
     val extendedColors = if (darkTheme) DarkFastingColors else LightFastingColors

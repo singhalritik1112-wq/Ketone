@@ -196,14 +196,14 @@
     <string name="notif_minimal_title">Minimal Notification Style</string>
     <string name="notif_minimal_desc">Show only phase, elapsed time &amp; progress bar (hides timestamps &amp; buttons)</string>
     <string name="notif_milestone_title">Metabolic Milestones</string>
-    <string name="notif_milestone_desc">Alert at 12h, 16h, 18h, 24h, 48h, 72h</string>
+    <string name="notif_milestone_desc">Alert when a metabolic milestone is reached</string>
     <string name="notif_complete_title">Goal Reached</string>
-    <string name="notif_complete_desc">Alert when you reach your plan target</string>
+    <string name="notif_complete_desc">Alert when you reach your planned target</string>
 
-    <string name="settings_data">Local Data</string>
+    <string name="settings_data">Data</string>
     <string name="backup_desc" formatted="false">100% local JSON file via system file picker. Never uploaded.</string>
-    <string name="export_backup">Export Backup</string>
-    <string name="import_backup">Import Backup</string>
+    <string name="export_backup">Export</string>
+    <string name="import_backup">Import</string>
     <string name="export_success">Backup exported successfully</string>
     <string name="import_success">Imported %1$d plans and %2$d records</string>
     <string name="backup_error">Backup failed: %1$s</string>
