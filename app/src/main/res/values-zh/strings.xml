@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">断食追踪</string>
+    <string name="app_name">Ketone</string>
 
     <!-- Navigation (3-Tab) -->
     <string name="nav_timer">计时</string>

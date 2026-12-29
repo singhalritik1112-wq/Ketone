@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Fasting Tracker</string>
+    <string name="app_name">Ketone</string>
 
     <!-- Navigation (3-Tab) -->
     <string name="nav_timer">Timer</string>
@@ -212,7 +212,7 @@
     <string name="support_developer_desc" formatted="false">Ad-free, zero tracking, 100% local privacy.</string>
     <string name="support_now">Buy a Coffee</string>
     <string name="donation_dialog_title">Support Development</string>
-    <string name="donation_dialog_message">Thank you for using Fasting Tracker! Your support helps keep this app free, private, and continuously improved.</string>
+    <string name="donation_dialog_message">Thank you for using Ketone! Your support helps keep this app free, private, and continuously improved.</string>
     <string name="donation_dialog_foss_hint">Opens solocraft.app in your browser</string>
     <string name="maybe_later">Maybe Later</string>
     <string name="donation_error_title">Purchase Unavailable</string>
@@ -227,7 +227,7 @@
     <string name="app_description">A calm, privacy-first intermittent fasting tracker. All data stays on your device.</string>
     <string name="view_disclaimer">Health Disclaimer &amp; Privacy</string>
     <string name="disclaimer_title">Health Disclaimer</string>
-    <string name="disclaimer_message">Fasting Tracker is for personal wellness tracking only and does not provide medical advice. Please consult a healthcare professional before starting any fasting regimen, especially extended fasts (24h+), or if you have underlying health conditions.</string>
+    <string name="disclaimer_message">Ketone is for personal wellness tracking only and does not provide medical advice. Please consult a healthcare professional before starting any fasting regimen, especially extended fasts (24h+), or if you have underlying health conditions.</string>
     <string name="disclaimer_accept">I Understand</string>
     <string name="privacy_first_title">Privacy First</string>
     <string name="privacy_first_desc">Zero accounts, zero analytics, zero cloud sync. Every record lives solely on your device.</string>

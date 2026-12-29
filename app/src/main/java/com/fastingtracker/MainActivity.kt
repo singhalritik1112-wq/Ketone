@@ -10,7 +10,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.Icons
@@ -43,7 +42,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -53,7 +51,6 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.fastingtracker.domain.model.AppLanguage
 import com.fastingtracker.navigation.NavGraph
 import com.fastingtracker.navigation.SettingsRoute
 import com.fastingtracker.navigation.StatsRoute
@@ -105,15 +102,9 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             val appTheme by appViewModel.appTheme.collectAsStateWithLifecycle()
-            val dynamicColor by appViewModel.dynamicColor.collectAsStateWithLifecycle()
-            val appLanguage by appViewModel.appLanguage.collectAsStateWithLifecycle()
             val showDisclaimer by appViewModel.showDisclaimer.collectAsStateWithLifecycle()
 
-            LaunchedEffect(appLanguage) {
-                applyAppLocale(appLanguage)
-            }
-
-            FastingTrackerTheme(appTheme = appTheme, dynamicColor = dynamicColor) {
+            FastingTrackerTheme(appTheme = appTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -165,29 +156,6 @@ class MainActivity : AppCompatActivity() {
         if (intent?.action == NotificationHelper.ACTION_END_FAST) {
             endFastTriggerCount++
             intent.action = null
-        }
-    }
-
-    private fun applyAppLocale(language: AppLanguage) {
-        val targetTags = when (language) {
-            AppLanguage.SYSTEM -> ""
-            AppLanguage.ENGLISH -> "en"
-            AppLanguage.CHINESE -> "zh-Hans"
-            AppLanguage.CHINESE_TRADITIONAL -> "zh-Hant"
-            AppLanguage.JAPANESE -> "ja"
-            AppLanguage.KOREAN -> "ko"
-            AppLanguage.GERMAN -> "de"
-            AppLanguage.SPANISH -> "es"
-            AppLanguage.FRENCH -> "fr"
-        }
-        val currentTags = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-        if (currentTags != targetTags) {
-            val locales = if (targetTags.isEmpty()) {
-                LocaleListCompat.getEmptyLocaleList()
-            } else {
-                LocaleListCompat.forLanguageTags(targetTags)
-            }
-            AppCompatDelegate.setApplicationLocales(locales)
         }
     }
 }

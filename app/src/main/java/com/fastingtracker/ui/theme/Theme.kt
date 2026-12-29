@@ -1,27 +1,23 @@
 package com.fastingtracker.ui.theme
 
 import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.fastingtracker.domain.model.AppTheme
 
 private val OrganicLightColorScheme = lightColorScheme(
-    primary = AmberCoralLight,
+    primary = AppleBlueLight,
     onPrimary = Color.White,
-    primaryContainer = AmberContainerLight,
-    onPrimaryContainer = OnAmberContainerLight,
+    primaryContainer = AppleBlueContainerLight,
+    onPrimaryContainer = OnAppleBlueContainerLight,
     secondary = SageGreenLight,
     onSecondary = Color.White,
     secondaryContainer = SageContainerLight,
@@ -48,10 +44,10 @@ private val OrganicLightColorScheme = lightColorScheme(
 )
 
 private val OrganicDarkColorScheme = darkColorScheme(
-    primary = AmberCoralDark,
-    onPrimary = Color(0xFF1F120A),
-    primaryContainer = AmberContainerDark,
-    onPrimaryContainer = OnAmberContainerDark,
+    primary = AppleBlueDark,
+    onPrimary = Color.White,
+    primaryContainer = AppleBlueContainerDark,
+    onPrimaryContainer = OnAppleBlueContainerDark,
     secondary = SageGreenDark,
     onSecondary = Color(0xFF0D2118),
     secondaryContainer = SageContainerDark,
@@ -80,7 +76,6 @@ private val OrganicDarkColorScheme = darkColorScheme(
 @Composable
 fun FastingTrackerTheme(
     appTheme: AppTheme = AppTheme.SYSTEM,
-    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (appTheme) {
@@ -89,14 +84,8 @@ fun FastingTrackerTheme(
         AppTheme.SYSTEM -> isSystemInDarkTheme()
     }
 
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> OrganicDarkColorScheme
-        else -> OrganicLightColorScheme
-    }
+    // Dynamic Color is intentionally disabled so the Apple Blue palette is always used.
+    val colorScheme = if (darkTheme) OrganicDarkColorScheme else OrganicLightColorScheme
 
     val extendedColors = if (darkTheme) DarkFastingColors else LightFastingColors
 

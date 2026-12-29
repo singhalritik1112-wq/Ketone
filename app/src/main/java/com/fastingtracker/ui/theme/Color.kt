@@ -13,6 +13,12 @@ val InkCharcoal = Color(0xFF1F1D1A)
 val WarmMutedText = Color(0xFF706B63)
 val SubtleBorderLight = Color(0x141F1D1A)
 
+// Apple Blue accent — Light
+val AppleBlueLight = Color(0xFF007AFF)
+val AppleBlueEndLight = Color(0xFF5AC8FA)
+val AppleBlueContainerLight = Color(0xFFE5F1FF)
+val OnAppleBlueContainerLight = Color(0xFF003B7A)
+
 val AmberCoralLight = Color(0xFFE06D3B)
 val AmberGoldLight = Color(0xFFF2A65A)
 val AmberContainerLight = Color(0xFFFCE8DC)
@@ -39,6 +45,12 @@ val CharcoalSurfaceHigh = Color(0xFF2F2C28)
 val WarmIvory = Color(0xFFF2EFEA)
 val MutedStoneDark = Color(0xFF9E988E)
 val SubtleBorderDark = Color(0x17F2EFEA)
+
+// Apple Blue accent — Dark
+val AppleBlueDark = Color(0xFF0A84FF)
+val AppleBlueEndDark = Color(0xFF64D2FF)
+val AppleBlueContainerDark = Color(0xFF0A294D)
+val OnAppleBlueContainerDark = Color(0xFFD1E8FF)
 
 val AmberCoralDark = Color(0xFFEC7D4B)
 val AmberGoldDark = Color(0xFFF5B46E)
@@ -75,33 +87,33 @@ data class FastingExtendedColors(
 )
 
 val LightFastingColors = FastingExtendedColors(
-    fastGradientStart = AmberCoralLight,
-    fastGradientEnd = AmberGoldLight,
-    fastSoftBg = Color(0x1FE06D3B),
+    fastGradientStart = AppleBlueLight,
+    fastGradientEnd = AppleBlueEndLight,
+    fastSoftBg = Color(0x1F007AFF),
     eatGradientStart = SageGreenLight,
     eatGradientEnd = SageEndLight,
     eatSoftBg = Color(0x1F4F826A),
     ringTrack = SandSurfaceHigh,
     cardBorder = SubtleBorderLight,
-    heatmap0 = Color(0xFFEFEAE1),
-    heatmap1 = Color(0xFFF6D5B8),
-    heatmap2 = Color(0xFFEDA36C),
-    heatmap3 = Color(0xFFDC6A38)
+    heatmap0 = Color(0xFFE6EEF8),
+    heatmap1 = Color(0xFFB8DAFF),
+    heatmap2 = Color(0xFF5AAEFF),
+    heatmap3 = Color(0xFF007AFF)
 )
 
 val DarkFastingColors = FastingExtendedColors(
-    fastGradientStart = AmberCoralDark,
-    fastGradientEnd = AmberGoldDark,
-    fastSoftBg = Color(0x29EC7D4B),
+    fastGradientStart = AppleBlueDark,
+    fastGradientEnd = AppleBlueEndDark,
+    fastSoftBg = Color(0x290A84FF),
     eatGradientStart = SageGreenDark,
     eatGradientEnd = SageEndDark,
     eatSoftBg = Color(0x2969A086),
     ringTrack = Color(0xFF2B2825),
     cardBorder = SubtleBorderDark,
-    heatmap0 = Color(0xFF262421),
-    heatmap1 = Color(0xFF5A3A28),
-    heatmap2 = Color(0xFFA25731),
-    heatmap3 = Color(0xFFE67947)
+    heatmap0 = Color(0xFF1C2530),
+    heatmap1 = Color(0xFF123A63),
+    heatmap2 = Color(0xFF0A5FBF),
+    heatmap3 = Color(0xFF0A84FF)
 )
 
 val LocalFastingColors = staticCompositionLocalOf { LightFastingColors }

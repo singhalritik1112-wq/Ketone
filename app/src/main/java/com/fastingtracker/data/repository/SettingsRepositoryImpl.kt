@@ -119,9 +119,8 @@ class SettingsRepositoryImpl @Inject constructor(
     }
 
     override fun observeSuperIslandEnabled(): Flow<Boolean> {
-        return context.dataStore.data.map { preferences ->
-            preferences[SUPER_ISLAND_ENABLED_KEY] ?: true
-        }
+        // Always enabled: ColorOS 17 manages Live Updates in system settings.
+        return context.dataStore.data.map { true }
     }
 
     override suspend fun isSuperIslandEnabled(): Boolean = observeSuperIslandEnabled().first()
@@ -133,9 +132,8 @@ class SettingsRepositoryImpl @Inject constructor(
     }
 
     override fun observeLockScreenVisible(): Flow<Boolean> {
-        return context.dataStore.data.map { preferences ->
-            preferences[LOCK_SCREEN_VISIBLE_KEY] ?: true
-        }
+        // Always enabled by default.
+        return context.dataStore.data.map { true }
     }
 
     override suspend fun isLockScreenVisible(): Boolean = observeLockScreenVisible().first()
@@ -147,9 +145,8 @@ class SettingsRepositoryImpl @Inject constructor(
     }
 
     override fun observeMinimalNotification(): Flow<Boolean> {
-        return context.dataStore.data.map { preferences ->
-            preferences[MINIMAL_NOTIFICATION_KEY] ?: true
-        }
+        // Always enabled by default.
+        return context.dataStore.data.map { true }
     }
 
     override suspend fun isMinimalNotification(): Boolean = observeMinimalNotification().first()
