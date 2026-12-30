@@ -169,37 +169,6 @@ private fun PlansGridContent(
             .padding(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.plans_sheet_title),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = resolved.cardHeaderText
-            )
-            Surface(
-                onClick = onCreateClick,
-                shape = RoundedCornerShape(studio.pillCornerDp.dp),
-                color = resolved.pill,
-                border = if (studio.pillBorderDp > 0f) {
-                    BorderStroke(studio.pillBorderDp.dp, resolved.border)
-                } else {
-                    null
-                }
-            ) {
-                Text(
-                    text = stringResource(R.string.plans_custom_button),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = resolved.mainText,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
-        }
-
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
             categories.forEachIndexed { index, (cat, labelRes) ->
                 SegmentedButton(
@@ -261,7 +230,7 @@ private fun PlansGridContent(
                 if (customPlans.isEmpty()) {
                     EmptyPlansCard(
                         message = stringResource(R.string.plan_custom_empty),
-                        actionLabel = stringResource(R.string.plan_create_custom),
+                        actionLabel = "+ New plan",
                         onAction = onCreateClick
                     )
                 } else {
@@ -270,7 +239,8 @@ private fun PlansGridContent(
                         selectedPlanId = selectedPlanId,
                         activePlanId = activePlanId,
                         onSelectPlan = onSelectPlan,
-                        onDeletePlan = onDeletePlan
+                        onDeletePlan = onDeletePlan,
+                        onCreateClick = onCreateClick
                     )
                 }
             }
@@ -339,32 +309,80 @@ private fun PlanGrid(
     selectedPlanId: Long?,
     activePlanId: Long?,
     onSelectPlan: (Plan) -> Unit,
-    onDeletePlan: (Plan) -> Unit
+    onDeletePlan: (Plan) -> Unit,
+    onCreateClick: (() -> Unit)? = null
 ) {
+    val cells: List<Plan?> = if (onCreateClick != null) {
+        plans + listOf<Plan?>(null)
+    } else {
+        plans.map { it }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        plans.chunked(2).forEach { rowPlans ->
+        cells.chunked(2).forEach { rowCells ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                rowPlans.forEach { plan ->
-                    val canDelete = !plan.isDefault && activePlanId != plan.id
-                    PlanBentoCard(
-                        plan = plan,
-                        isSelected = plan.id == selectedPlanId,
-                        onSelect = { onSelectPlan(plan) },
-                        onDelete = if (canDelete) {
-                            { onDeletePlan(plan) }
-                        } else {
-                            null
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+                rowCells.forEach { plan ->
+                    if (plan == null) {
+                        NewPlanTile(
+                            onClick = { onCreateClick?.invoke() },
+                            modifier = Modifier.weight(1f)
+                        )
+                    } else {
+                        val canDelete = !plan.isDefault && activePlanId != plan.id
+                        PlanBentoCard(
+                            plan = plan,
+                            isSelected = plan.id == selectedPlanId,
+                            onSelect = { onSelectPlan(plan) },
+                            onDelete = if (canDelete) {
+                                { onDeletePlan(plan) }
+                            } else {
+                                null
+                            },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
-                if (rowPlans.size == 1) {
+                if (rowCells.size == 1) {
                     Spacer(modifier = Modifier.weight(1f))
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun NewPlanTile(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
+    Surface(
+        onClick = onClick,
+        modifier = modifier,
+        shape = RoundedCornerShape(studio.bentoCornerDp.dp),
+        color = resolved.bento,
+        border = if (studio.bentoBorderDp > 0f) {
+            BorderStroke(studio.bentoBorderDp.dp, resolved.border)
+        } else {
+            null
+        }
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 26.dp, horizontal = 12.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "+ New plan",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = resolved.mainText,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

@@ -1,6 +1,5 @@
 package com.fastingtracker.presentation.settings
 
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -48,14 +47,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fastingtracker.R
-import com.fastingtracker.domain.model.AppTheme
 import com.fastingtracker.domain.model.NotificationType
 import com.fastingtracker.domain.util.EatingWindowReminderCalculator
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
 import com.fastingtracker.ui.theme.LocalFastingColors
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
 import com.fastingtracker.ui.theme.LocalThemeStudioConfig
-import com.fastingtracker.ui.theme.ThemeStudioStore
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
@@ -120,57 +117,6 @@ fun SettingsScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // Appearance Section
-                item {
-                    SettingsCard(title = stringResource(R.string.settings_appearance)) {
-                        val themes = listOf(
-                            AppTheme.SYSTEM to R.string.theme_system,
-                            AppTheme.LIGHT to R.string.theme_light,
-                            AppTheme.DARK to R.string.theme_dark
-                        )
-                        val segmentedShape = RoundedCornerShape(studio.segmentedCornerDp.dp)
-                        val segmentedBorder = if (studio.segmentedBorderDp > 0f) {
-                            BorderStroke(studio.segmentedBorderDp.dp, resolved.border)
-                        } else {
-                            BorderStroke(0.dp, Color.Transparent)
-                        }
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            themes.forEachIndexed { index, (theme, labelRes) ->
-                                SegmentedButton(
-                                    selected = uiState.theme == theme,
-                                    onClick = { viewModel.onThemeChange(theme) },
-                                    shape = SegmentedButtonDefaults.itemShape(
-                                        index = index,
-                                        count = themes.size,
-                                        baseShape = segmentedShape
-                                    ),
-                                    border = segmentedBorder,
-                                    colors = SegmentedButtonDefaults.colors(
-                                        activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                        activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        inactiveContainerColor = resolved.pill,
-                                        inactiveContentColor = resolved.mainText
-                                    )
-                                ) {
-                                    Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium)
-                                }
-                            }
-                        }
-
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            Spacer(modifier = Modifier.height(10.dp))
-                            ToggleRow(
-                                title = stringResource(R.string.dynamic_color_title),
-                                description = null,
-                                checked = studio.dynamicColorEnabled,
-                                onCheckedChange = { enabled ->
-                                    ThemeStudioStore.setDynamicColor(context, enabled)
-                                }
-                            )
-                        }
-                    }
-                }
-
                 // Notifications Section
                 item {
                     val allEnabled = uiState.notificationSettings.isNotEmpty() &&

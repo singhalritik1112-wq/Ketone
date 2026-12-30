@@ -49,7 +49,6 @@ enum class ThemeCornerSlot(val prefKey: String) {
 
 data class ThemeStudioConfig(
     val dynamicColorEnabled: Boolean = false,
-    val themeStudioTabEnabled: Boolean = false,
     val accentHex: String? = null,
     val backgroundHex: String? = null,
     val bottomBarHex: String? = null,
@@ -73,7 +72,8 @@ data class ThemeStudioConfig(
     val segmentedCornerDp: Float = 24f,
     val bentoCornerDp: Float = 20f,
     val bottomBarCornerDp: Float = 28f,
-    val sheetCornerDp: Float = 28f
+    val sheetCornerDp: Float = 28f,
+    val colorHistory: List<String> = emptyList()
 ) {
     val hasCustomOverrides: Boolean
         get() {
@@ -226,7 +226,7 @@ fun Color.toHexRgb(): String = String.format(Locale.US, "#%06X", toArgb() and 0x
 object ThemeStudioStore {
     private const val PREFS_NAME = "ketone_theme_studio"
     private const val KEY_DYNAMIC = "dynamicColorEnabled"
-    private const val KEY_STUDIO_TAB = "themeStudioTabEnabled"
+    private const val KEY_COLOR_HISTORY = "colorHistory"
     private const val KEY_SCHEMA = "prefs_schema_version"
     private const val SCHEMA_VERSION = 2
     private const val LEGACY_TEXT_KEY = "textHex"
@@ -258,7 +258,6 @@ object ThemeStudioStore {
             prefs.getFloat(slot.prefKey, defaults.cornerDpFor(slot)).coerceIn(0f, 32f)
         _config.value = ThemeStudioConfig(
             dynamicColorEnabled = prefs.getBoolean(KEY_DYNAMIC, false),
-            themeStudioTabEnabled = prefs.getBoolean(KEY_STUDIO_TAB, false),
             accentHex = readHex(ThemeColorSlot.ACCENT),
             backgroundHex = readHex(ThemeColorSlot.BACKGROUND),
             bottomBarHex = readHex(ThemeColorSlot.BOTTOM_BAR),
@@ -282,7 +281,8 @@ object ThemeStudioStore {
             segmentedCornerDp = readCorner(ThemeCornerSlot.SEGMENTED),
             bentoCornerDp = readCorner(ThemeCornerSlot.BENTO),
             bottomBarCornerDp = readCorner(ThemeCornerSlot.BOTTOM_BAR),
-            sheetCornerDp = readCorner(ThemeCornerSlot.SHEET)
+            sheetCornerDp = readCorner(ThemeCornerSlot.SHEET),
+            colorHistory = parseHistory(prefs.getString(KEY_COLOR_HISTORY, null))
         )
         initialized = true
     }
@@ -290,11 +290,6 @@ object ThemeStudioStore {
     fun setDynamicColor(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_DYNAMIC, enabled).apply()
         _config.value = _config.value.copy(dynamicColorEnabled = enabled)
-    }
-
-    fun setThemeStudioTabEnabled(context: Context, enabled: Boolean) {
-        prefs(context).edit().putBoolean(KEY_STUDIO_TAB, enabled).apply()
-        _config.value = _config.value.copy(themeStudioTabEnabled = enabled)
     }
 
     fun updateColorSlot(context: Context, slot: ThemeColorSlot, hex: String?) {
@@ -306,8 +301,16 @@ object ThemeStudioStore {
         }
         val parsed = parseHexColor(hex) ?: return
         val normalized = parsed.toHexRgb()
-        prefs.edit().putString(slot.prefKey, normalized).apply()
-        _config.value = _config.value.withColorSlot(slot, normalized)
+        val newHistory = (listOf(normalized) + _config.value.colorHistory)
+            .distinct()
+            .take(4)
+        prefs.edit()
+            .putString(slot.prefKey, normalized)
+            .putString(KEY_COLOR_HISTORY, newHistory.joinToString(","))
+            .apply()
+        _config.value = _config.value
+            .withColorSlot(slot, normalized)
+            .copy(colorHistory = newHistory)
     }
 
     fun updateBorderDp(context: Context, slot: ThemeBorderSlot, dp: Float) {
@@ -330,10 +333,11 @@ object ThemeStudioStore {
         ThemeBorderSlot.entries.forEach { editor.putFloat(it.prefKey, defaults.borderDpFor(it)) }
         ThemeCornerSlot.entries.forEach { editor.putFloat(it.prefKey, defaults.cornerDpFor(it)) }
         editor.putInt(KEY_SCHEMA, SCHEMA_VERSION)
+        editor.remove(KEY_COLOR_HISTORY)
         editor.apply()
         val cleared = ThemeColorSlot.entries.fold(_config.value) { acc, slot ->
             acc.withColorSlot(slot, null)
-        }
+        }.copy(colorHistory = emptyList())
         val withBorders = ThemeBorderSlot.entries.fold(cleared) { acc, slot ->
             acc.withBorderDp(slot, defaults.borderDpFor(slot))
         }
@@ -375,6 +379,13 @@ object ThemeStudioStore {
         editor.apply()
         _config.value = updated
     }
+
+    private fun parseHistory(raw: String?): List<String> =
+        raw?.split(",")
+            ?.mapNotNull { parseHexColor(it)?.toHexRgb() }
+            ?.distinct()
+            ?.take(4)
+            ?: emptyList()
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

@@ -13,10 +13,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -38,19 +36,14 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -59,9 +52,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -187,50 +177,28 @@ private data class TopLevelDestination(
     val unselectedIcon: ImageVector
 )
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MainScreen(
     endFastTriggerCount: Int = 0,
     onEndFastTriggerConsumed: () -> Unit = {}
 ) {
-    val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
     val studioConfig = LocalThemeStudioConfig.current
     val resolvedColors = LocalResolvedThemeColors.current
     val fastingColors = LocalFastingColors.current
-    val pageCount = if (studioConfig.themeStudioTabEnabled) 4 else 3
-    val pagerState = rememberPagerState(initialPage = 0, pageCount = { pageCount })
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 4 })
     val coroutineScope = rememberCoroutineScope()
-    var showStudioDialog by remember { mutableStateOf(false) }
-    var navigateToStudio by remember { mutableStateOf(false) }
 
-    val destinations = buildList {
-        add(TopLevelDestination(R.string.nav_timer, Icons.Rounded.Timer, Icons.Outlined.Timer))
-        add(TopLevelDestination(R.string.nav_stats, Icons.Rounded.BarChart, Icons.Outlined.BarChart))
-        add(TopLevelDestination(R.string.nav_settings, Icons.Rounded.Settings, Icons.Outlined.Settings))
-        if (studioConfig.themeStudioTabEnabled) {
-            add(TopLevelDestination(R.string.theme_studio_title, Icons.Rounded.Palette, Icons.Rounded.Palette))
-        }
-    }
+    val destinations = listOf(
+        TopLevelDestination(R.string.nav_timer, Icons.Rounded.Timer, Icons.Outlined.Timer),
+        TopLevelDestination(R.string.nav_stats, Icons.Rounded.BarChart, Icons.Outlined.BarChart),
+        TopLevelDestination(R.string.nav_settings, Icons.Rounded.Settings, Icons.Outlined.Settings),
+        TopLevelDestination(R.string.theme_studio_title, Icons.Rounded.Palette, Icons.Rounded.Palette)
+    )
 
     // If user tapped "End Fast" from Super Island / notification, jump to Timer page
     LaunchedEffect(endFastTriggerCount) {
         if (endFastTriggerCount > 0) {
             pagerState.animateScrollToPage(0)
-        }
-    }
-
-    LaunchedEffect(studioConfig.themeStudioTabEnabled, navigateToStudio) {
-        if (studioConfig.themeStudioTabEnabled && navigateToStudio) {
-            pagerState.animateScrollToPage(3)
-            navigateToStudio = false
-        }
-    }
-
-    fun hideThemeStudio() {
-        coroutineScope.launch {
-            if (pagerState.currentPage >= 3) pagerState.scrollToPage(2)
-            ThemeStudioStore.setThemeStudioTabEnabled(context, false)
         }
     }
 
@@ -247,7 +215,7 @@ fun MainScreen(
                 )
                 1 -> ProgressScreen()
                 2 -> SettingsScreen()
-                else -> ThemeStudioScreen(onHideStudio = { hideThemeStudio() })
+                else -> ThemeStudioScreen()
             }
         }
 
@@ -285,30 +253,15 @@ fun MainScreen(
                     } else {
                         resolvedColors.suggestionText
                     }
-                    val tabModifier = if (index == 2) {
-                        Modifier.combinedClickable(
-                            onClick = {
-                                coroutineScope.launch {
-                                    pagerState.animateScrollToPage(index)
-                                }
-                            },
-                            onLongClick = {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                showStudioDialog = true
-                            }
-                        )
-                    } else {
-                        Modifier.clickable {
-                            coroutineScope.launch {
-                                pagerState.animateScrollToPage(index)
-                            }
-                        }
-                    }
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .then(tabModifier),
+                            .clickable {
+                                coroutineScope.launch {
+                                    pagerState.animateScrollToPage(index)
+                                }
+                            },
                         contentAlignment = Alignment.Center
                     ) {
                         Box(
@@ -335,57 +288,5 @@ fun MainScreen(
                 }
             }
         }
-    }
-
-    if (showStudioDialog) {
-        val studioEnabled = studioConfig.themeStudioTabEnabled
-        AlertDialog(
-            onDismissRequest = { showStudioDialog = false },
-            shape = RoundedCornerShape(studioConfig.sheetCornerDp.dp),
-            containerColor = resolvedColors.card,
-            title = {
-                Text(
-                    text = stringResource(
-                        if (studioEnabled) R.string.studio_hide_dialog_title
-                        else R.string.studio_enable_dialog_title
-                    ),
-                    color = resolvedColors.cardHeaderText
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(
-                        if (studioEnabled) R.string.studio_hide_dialog_message
-                        else R.string.studio_enable_dialog_message
-                    ),
-                    color = resolvedColors.mainText
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showStudioDialog = false
-                        if (studioEnabled) {
-                            hideThemeStudio()
-                        } else {
-                            ThemeStudioStore.setThemeStudioTabEnabled(context, true)
-                            navigateToStudio = true
-                        }
-                    }
-                ) {
-                    Text(
-                        stringResource(
-                            if (studioEnabled) R.string.studio_hide_action
-                            else R.string.studio_enable_action
-                        )
-                    )
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showStudioDialog = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            }
-        )
     }
 }
