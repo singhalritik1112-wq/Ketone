@@ -13,64 +13,68 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.fastingtracker.domain.model.AppTheme
 
-private val OrganicLightColorScheme = lightColorScheme(
-    primary = AmberCoralLight,
-    onPrimary = Color.White,
-    primaryContainer = AmberContainerLight,
-    onPrimaryContainer = OnAmberContainerLight,
-    secondary = SageGreenLight,
-    onSecondary = Color.White,
-    secondaryContainer = SageContainerLight,
-    onSecondaryContainer = OnSageContainerLight,
-    tertiary = MilestoneGoldLight,
-    onTertiary = Color.White,
-    tertiaryContainer = MilestoneContainerLight,
-    onTertiaryContainer = OnMilestoneContainerLight,
+private val NeutralLightColorScheme = lightColorScheme(
+    primary = NeutralLightPrimary,
+    onPrimary = NeutralLightOnPrimary,
+    primaryContainer = NeutralLightPrimaryContainer,
+    onPrimaryContainer = NeutralLightOnPrimaryContainer,
+    secondary = NeutralLightSecondary,
+    onSecondary = NeutralLightOnSecondary,
+    secondaryContainer = NeutralLightSecondaryContainer,
+    onSecondaryContainer = NeutralLightOnSecondaryContainer,
+    tertiary = NeutralLightTertiary,
+    onTertiary = NeutralLightOnTertiary,
+    tertiaryContainer = NeutralLightTertiaryContainer,
+    onTertiaryContainer = NeutralLightOnTertiaryContainer,
     error = DangerLight,
     onError = Color.White,
     errorContainer = DangerContainerLight,
     onErrorContainer = OnDangerContainerLight,
-    background = WarmAlabaster,
-    onBackground = InkCharcoal,
-    surface = WarmAlabaster,
-    onSurface = InkCharcoal,
-    surfaceVariant = SandSurfaceLow,
-    onSurfaceVariant = WarmMutedText,
-    surfaceContainerLowest = PureWarmWhite,
-    surfaceContainerLow = PureWarmWhite,
-    surfaceContainer = SandSurfaceLow,
-    surfaceContainerHigh = SandSurfaceHigh,
-    outlineVariant = SubtleBorderLight
+    background = NeutralLightBackground,
+    onBackground = NeutralLightOnBackground,
+    surface = NeutralLightBackground,
+    onSurface = NeutralLightOnBackground,
+    surfaceVariant = NeutralLightSurfaceContainerHigh,
+    onSurfaceVariant = NeutralLightOnSurfaceVariant,
+    surfaceContainerLowest = NeutralLightCard,
+    surfaceContainerLow = NeutralLightCard,
+    surfaceContainer = NeutralLightSurfaceContainer,
+    surfaceContainerHigh = NeutralLightSurfaceContainerHigh,
+    surfaceContainerHighest = NeutralLightSurfaceContainerHighest,
+    outline = NeutralLightOutline,
+    outlineVariant = NeutralLightOutlineVariant
 )
 
-private val OrganicDarkColorScheme = darkColorScheme(
-    primary = AmberCoralDark,
-    onPrimary = Color(0xFF1F120A),
-    primaryContainer = AmberContainerDark,
-    onPrimaryContainer = OnAmberContainerDark,
-    secondary = SageGreenDark,
-    onSecondary = Color(0xFF0D2118),
-    secondaryContainer = SageContainerDark,
-    onSecondaryContainer = OnSageContainerDark,
-    tertiary = MilestoneGoldDark,
-    onTertiary = Color(0xFF281C06),
-    tertiaryContainer = MilestoneContainerDark,
-    onTertiaryContainer = OnMilestoneContainerDark,
+private val NeutralDarkColorScheme = darkColorScheme(
+    primary = NeutralDarkPrimary,
+    onPrimary = NeutralDarkOnPrimary,
+    primaryContainer = NeutralDarkPrimaryContainer,
+    onPrimaryContainer = NeutralDarkOnPrimaryContainer,
+    secondary = NeutralDarkSecondary,
+    onSecondary = NeutralDarkOnSecondary,
+    secondaryContainer = NeutralDarkSecondaryContainer,
+    onSecondaryContainer = NeutralDarkOnSecondaryContainer,
+    tertiary = NeutralDarkTertiary,
+    onTertiary = NeutralDarkOnTertiary,
+    tertiaryContainer = NeutralDarkTertiaryContainer,
+    onTertiaryContainer = NeutralDarkOnTertiaryContainer,
     error = DangerDark,
     onError = Color(0xFF2D0D0A),
     errorContainer = DangerContainerDark,
     onErrorContainer = OnDangerContainerDark,
-    background = DeepCharcoal,
-    onBackground = WarmIvory,
-    surface = DeepCharcoal,
-    onSurface = WarmIvory,
-    surfaceVariant = CharcoalSurfaceLow,
-    onSurfaceVariant = MutedStoneDark,
-    surfaceContainerLowest = Color(0xFF181715),
-    surfaceContainerLow = CharcoalSurface,
-    surfaceContainer = CharcoalSurfaceLow,
-    surfaceContainerHigh = CharcoalSurfaceHigh,
-    outlineVariant = SubtleBorderDark
+    background = NeutralDarkBackground,
+    onBackground = NeutralDarkOnBackground,
+    surface = NeutralDarkBackground,
+    onSurface = NeutralDarkOnBackground,
+    surfaceVariant = NeutralDarkSurfaceContainerHigh,
+    onSurfaceVariant = NeutralDarkOnSurfaceVariant,
+    surfaceContainerLowest = NeutralDarkCard,
+    surfaceContainerLow = NeutralDarkCard,
+    surfaceContainer = NeutralDarkSurfaceContainer,
+    surfaceContainerHigh = NeutralDarkSurfaceContainerHigh,
+    surfaceContainerHighest = NeutralDarkSurfaceContainerHighest,
+    outline = NeutralDarkOutline,
+    outlineVariant = NeutralDarkOutlineVariant
 )
 
 @Composable
@@ -85,7 +89,7 @@ fun FastingTrackerTheme(
     }
 
     // Dynamic Color is intentionally disabled so the built-in palette is always used.
-    val colorScheme = if (darkTheme) OrganicDarkColorScheme else OrganicLightColorScheme
+    val colorScheme = if (darkTheme) NeutralDarkColorScheme else NeutralLightColorScheme
 
     val extendedColors = if (darkTheme) DarkFastingColors else LightFastingColors
 

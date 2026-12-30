@@ -21,7 +21,7 @@
     <!-- Timer Screen -->
     <string name="start_fasting">Start</string>
     <string name="end_fast">End Fast</string>
-    <string name="adjust_start_time">Started earlier?</string>
+    <string name="adjust_start_time">Start Earlier?</string>
     <string name="remaining_label">Remaining</string>
     <string name="elapsed_label">Elapsed</string>
     <string name="eating_window_label">Eating Window</string>
