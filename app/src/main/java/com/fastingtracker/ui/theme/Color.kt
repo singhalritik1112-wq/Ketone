@@ -5,7 +5,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 // Neutral Monochromatic — Light Palette
-val NeutralLightBackground = Color(0xFFECECEE)
+val NeutralLightBackground = Color(0xFFF0F1F3)
 val NeutralLightOnBackground = Color(0xFF111113)
 val NeutralLightCard = Color(0xFFFFFFFF)
 val NeutralLightSurfaceContainer = Color(0xFFE4E4E7)
@@ -73,7 +73,8 @@ data class FastingExtendedColors(
     val heatmap0: Color,
     val heatmap1: Color,
     val heatmap2: Color,
-    val heatmap3: Color
+    val heatmap3: Color,
+    val bottomBar: Color
 )
 
 val LightFastingColors = FastingExtendedColors(
@@ -88,7 +89,8 @@ val LightFastingColors = FastingExtendedColors(
     heatmap0 = Color(0xFFE4E4E7),
     heatmap1 = Color(0xFFB4B4BC),
     heatmap2 = Color(0xFF63636B),
-    heatmap3 = Color(0xFF000000)
+    heatmap3 = Color(0xFF000000),
+    bottomBar = Color(0xFFE7E8EA)
 )
 
 val DarkFastingColors = FastingExtendedColors(
@@ -103,7 +105,8 @@ val DarkFastingColors = FastingExtendedColors(
     heatmap0 = Color(0xFF222226),
     heatmap1 = Color(0xFF52525B),
     heatmap2 = Color(0xFFA1A1AA),
-    heatmap3 = Color(0xFFFFFFFF)
+    heatmap3 = Color(0xFFFFFFFF),
+    bottomBar = Color(0xFF161619)
 )
 
 val LocalFastingColors = staticCompositionLocalOf { LightFastingColors }

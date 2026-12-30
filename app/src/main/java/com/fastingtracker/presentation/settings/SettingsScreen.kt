@@ -3,6 +3,9 @@ package com.fastingtracker.presentation.settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,30 +18,47 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -47,9 +67,15 @@ import com.fastingtracker.R
 import com.fastingtracker.domain.model.AppTheme
 import com.fastingtracker.domain.model.NotificationType
 import com.fastingtracker.domain.util.EatingWindowReminderCalculator
+import com.fastingtracker.ui.theme.ColorSlot
+import com.fastingtracker.ui.theme.CustomColorPaletteStore
 import com.fastingtracker.ui.theme.LocalFastingColors
+import com.fastingtracker.ui.theme.parseHexColor
+import com.fastingtracker.ui.theme.toHexRgb
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.util.Locale
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +86,8 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val fastingColors = LocalFastingColors.current
+    val customPalette by CustomColorPaletteStore.palette.collectAsState()
+    var colorPickerSlot by remember { mutableStateOf<ColorSlot?>(null) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -125,6 +153,78 @@ fun SettingsScreen(
                                 ) {
                                     Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium)
                                 }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(16.dp))
+                        HorizontalDivider(color = fastingColors.cardBorder)
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.settings_colors),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            if (customPalette.hasOverrides) {
+                                TextButton(onClick = { CustomColorPaletteStore.resetAll(context) }) {
+                                    Text(
+                                        text = stringResource(R.string.settings_reset_colors),
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            }
+                        }
+
+                        val colorSlots = listOf(
+                            ColorSlot.PRIMARY to R.string.color_slot_primary,
+                            ColorSlot.SECONDARY to R.string.color_slot_secondary,
+                            ColorSlot.BACKGROUND to R.string.color_slot_background,
+                            ColorSlot.BOTTOM_BAR to R.string.color_slot_bottom_bar,
+                            ColorSlot.CARD to R.string.color_slot_cards
+                        )
+                        colorSlots.forEachIndexed { index, (slot, labelRes) ->
+                            val slotColor = slotEffectiveColor(slot)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .clickable { colorPickerSlot = slot }
+                                    .padding(vertical = 10.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = stringResource(labelRes),
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Text(
+                                        text = slotColor.toHexRgb(),
+                                        style = MaterialTheme.typography.labelMedium.copy(
+                                            fontFeatureSettings = "tnum"
+                                        ),
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Box(
+                                        modifier = Modifier
+                                            .size(24.dp)
+                                            .clip(CircleShape)
+                                            .background(slotColor)
+                                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                                    )
+                                }
+                            }
+                            if (index < colorSlots.lastIndex) {
+                                HorizontalDivider(color = fastingColors.cardBorder)
                             }
                         }
                     }
@@ -283,6 +383,207 @@ fun SettingsScreen(
         }
     }
 
+    colorPickerSlot?.let { slot ->
+        ColorPickerDialog(
+            slotLabel = stringResource(colorSlotLabelRes(slot)),
+            initialHex = slotEffectiveColor(slot).toHexRgb(),
+            onDismiss = { colorPickerSlot = null },
+            onReset = {
+                CustomColorPaletteStore.updateSlot(context, slot, null)
+                colorPickerSlot = null
+            },
+            onApply = { hex ->
+                CustomColorPaletteStore.updateSlot(context, slot, hex)
+                colorPickerSlot = null
+            }
+        )
+    }
+}
+
+@Composable
+private fun slotEffectiveColor(slot: ColorSlot): Color = when (slot) {
+    ColorSlot.PRIMARY -> MaterialTheme.colorScheme.primary
+    ColorSlot.SECONDARY -> MaterialTheme.colorScheme.secondary
+    ColorSlot.BACKGROUND -> MaterialTheme.colorScheme.background
+    ColorSlot.BOTTOM_BAR -> LocalFastingColors.current.bottomBar
+    ColorSlot.CARD -> MaterialTheme.colorScheme.surfaceContainerLow
+}
+
+private fun colorSlotLabelRes(slot: ColorSlot): Int = when (slot) {
+    ColorSlot.PRIMARY -> R.string.color_slot_primary
+    ColorSlot.SECONDARY -> R.string.color_slot_secondary
+    ColorSlot.BACKGROUND -> R.string.color_slot_background
+    ColorSlot.BOTTOM_BAR -> R.string.color_slot_bottom_bar
+    ColorSlot.CARD -> R.string.color_slot_cards
+}
+
+private fun rgbToHex(red: Float, green: Float, blue: Float): String = String.format(
+    Locale.US,
+    "#%02X%02X%02X",
+    red.roundToInt().coerceIn(0, 255),
+    green.roundToInt().coerceIn(0, 255),
+    blue.roundToInt().coerceIn(0, 255)
+)
+
+@Composable
+private fun ColorPickerDialog(
+    slotLabel: String,
+    initialHex: String,
+    onDismiss: () -> Unit,
+    onReset: () -> Unit,
+    onApply: (String) -> Unit
+) {
+    val initialRgb = remember(initialHex) {
+        (parseHexColor(initialHex) ?: Color.Black).toArgb() and 0xFFFFFF
+    }
+    var hexInput by remember(initialHex) {
+        mutableStateOf(String.format(Locale.US, "#%06X", initialRgb))
+    }
+    var red by remember(initialHex) { mutableFloatStateOf(((initialRgb shr 16) and 0xFF).toFloat()) }
+    var green by remember(initialHex) { mutableFloatStateOf(((initialRgb shr 8) and 0xFF).toFloat()) }
+    var blue by remember(initialHex) { mutableFloatStateOf((initialRgb and 0xFF).toFloat()) }
+
+    val parsedInput = parseHexColor(hexInput)
+    val previewColor = parsedInput ?: parseHexColor(rgbToHex(red, green, blue)) ?: Color.Black
+    val previewTextColor =
+        if (previewColor.luminance() > 0.5f) Color(0xFF111113) else Color.White
+
+    fun syncFromHex(value: String) {
+        val color = parseHexColor(value) ?: return
+        val rgb = color.toArgb() and 0xFFFFFF
+        red = ((rgb shr 16) and 0xFF).toFloat()
+        green = ((rgb shr 8) and 0xFF).toFloat()
+        blue = (rgb and 0xFF).toFloat()
+    }
+
+    val quickSwatches = listOf(
+        "#000000", "#00BC13", "#007AFF", "#F0F1F3", "#E7E8EA", "#FFFFFF", "#18181B"
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(text = slotLabel, style = MaterialTheme.typography.titleLarge)
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(previewColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = hexInput.uppercase(),
+                        color = previewTextColor,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                OutlinedTextField(
+                    value = hexInput,
+                    onValueChange = { raw ->
+                        hexInput = raw.take(7)
+                        syncFromHex(hexInput)
+                    },
+                    label = { Text(stringResource(R.string.color_hex_label)) },
+                    singleLine = true,
+                    isError = parsedInput == null,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                RgbSliderRow(label = "R", value = red) { newValue ->
+                    red = newValue
+                    hexInput = rgbToHex(red, green, blue)
+                }
+                RgbSliderRow(label = "G", value = green) { newValue ->
+                    green = newValue
+                    hexInput = rgbToHex(red, green, blue)
+                }
+                RgbSliderRow(label = "B", value = blue) { newValue ->
+                    blue = newValue
+                    hexInput = rgbToHex(red, green, blue)
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    quickSwatches.forEach { swatch ->
+                        val swatchColor = parseHexColor(swatch) ?: Color.Black
+                        Box(
+                            modifier = Modifier
+                                .size(26.dp)
+                                .clip(CircleShape)
+                                .background(swatchColor)
+                                .border(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outlineVariant,
+                                    CircleShape
+                                )
+                                .clickable {
+                                    hexInput = swatch
+                                    syncFromHex(swatch)
+                                }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { parsedInput?.let { onApply(hexInput) } },
+                enabled = parsedInput != null
+            ) {
+                Text(stringResource(R.string.color_picker_apply))
+            }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = onReset) {
+                    Text(stringResource(R.string.color_picker_reset))
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        }
+    )
+}
+
+@Composable
+private fun RgbSliderRow(
+    label: String,
+    value: Float,
+    onValueChange: (Float) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.width(18.dp)
+        )
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = 0f..255f,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = value.roundToInt().toString(),
+            style = MaterialTheme.typography.labelSmall,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(30.dp)
+        )
+    }
 }
 
 @Composable

@@ -16,6 +16,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -224,10 +226,6 @@ fun HomeScreen(
                     onPrimaryAction = {
                         val id = state.selectedPlan?.id ?: state.plans.firstOrNull()?.id ?: 1L
                         viewModel.onStartFasting(id, 0L)
-                    },
-                    onSecondaryAction = {
-                        isAdjustingNewFast = true
-                        showStartTimeSheet = true
                     }
                 )
             }
@@ -306,8 +304,7 @@ fun HomeScreen(
                         isAdjustingNewFast = false
                         showStartTimeSheet = true
                     },
-                    onPrimaryAction = { showEndFastSheet = true },
-                    onSecondaryAction = null
+                    onPrimaryAction = { showEndFastSheet = true }
                 )
             }
         }
@@ -491,8 +488,7 @@ private fun TimerScreenBody(
     onRingLongPress: (() -> Unit)? = null,
     onMilestoneTap: (Int) -> Unit,
     onLeftCardClick: () -> Unit,
-    onPrimaryAction: () -> Unit,
-    onSecondaryAction: (() -> Unit)?
+    onPrimaryAction: () -> Unit
 ) {
     val fastingColors = LocalFastingColors.current
     val animatedProgress by animateFloatAsState(
@@ -503,11 +499,12 @@ private fun TimerScreenBody(
 
     Column(
         modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .fillMaxSize()
+            .padding(horizontal = 24.dp)
     ) {
-        // Top Plan Pill (centered)
+        Spacer(modifier = Modifier.height(12.dp))
+
+        // Top Plan Pill (pinned, centered)
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.Center,
@@ -545,9 +542,21 @@ private fun TimerScreenBody(
             }
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Hero Organic Minimal 360° Ring with Clickable Circumference Milestone Nodes & Canvas Halo
+        BoxWithConstraints(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = maxHeight)
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = 16.dp),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                // Hero Organic Minimal 360° Ring with Clickable Circumference Milestone Nodes & Canvas Halo
         val targetHours = (plan?.fastingHours ?: 16).coerceAtLeast(1)
         val visibleMilestones = remember(isFasting, targetHours) {
             if (!isFasting) emptyList()
@@ -867,52 +876,45 @@ private fun TimerScreenBody(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Centered Primary CTA
-        if (isFasting) {
-            Button(
-                onClick = onPrimaryAction,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp),
-                shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                )
-            ) {
-                Text(
-                    text = stringResource(R.string.end_fast),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        } else {
-            Button(
-                onClick = onPrimaryAction,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp),
-                shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                Text(
-                    text = stringResource(R.string.start_fasting),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            onSecondaryAction?.let {
-                Spacer(modifier = Modifier.height(4.dp))
-                TextButton(onClick = it) {
-                    Text(
-                        text = stringResource(R.string.adjust_start_time),
-                        style = MaterialTheme.typography.labelMedium
-                    )
+                // Centered Primary CTA
+                if (isFasting) {
+                    Button(
+                        onClick = onPrimaryAction,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.end_fast),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                } else {
+                    Button(
+                        onClick = onPrimaryAction,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp),
+                        shape = CircleShape,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
+                        )
+                    ) {
+                        Text(
+                            text = stringResource(R.string.start_fasting),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                 }
             }
         }

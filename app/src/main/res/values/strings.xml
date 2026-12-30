@@ -20,7 +20,7 @@
 
     <!-- Timer Screen -->
     <string name="start_fasting">Start</string>
-    <string name="end_fast">End Fast</string>
+    <string name="end_fast">End</string>
     <string name="adjust_start_time">Start Earlier?</string>
     <string name="remaining_label">Remaining</string>
     <string name="elapsed_label">Elapsed</string>
@@ -164,6 +164,16 @@
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
     <string name="settings_appearance">Appearance</string>
+    <string name="settings_colors">Colors</string>
+    <string name="settings_reset_colors">Reset colors</string>
+    <string name="color_slot_primary">Primary</string>
+    <string name="color_slot_secondary">Secondary</string>
+    <string name="color_slot_background">Background</string>
+    <string name="color_slot_bottom_bar">Bottom bar</string>
+    <string name="color_slot_cards">Cards</string>
+    <string name="color_hex_label">Hex color</string>
+    <string name="color_picker_apply">Apply</string>
+    <string name="color_picker_reset">Reset</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>

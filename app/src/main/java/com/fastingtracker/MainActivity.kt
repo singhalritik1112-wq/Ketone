@@ -36,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,6 +54,7 @@ import com.fastingtracker.presentation.AppViewModel
 import com.fastingtracker.presentation.home.HomeScreen
 import com.fastingtracker.presentation.progress.ProgressScreen
 import com.fastingtracker.presentation.settings.SettingsScreen
+import com.fastingtracker.ui.theme.CustomColorPaletteStore
 import com.fastingtracker.ui.theme.FastingTrackerTheme
 import com.fastingtracker.ui.theme.LocalFastingColors
 import dagger.hilt.android.AndroidEntryPoint
@@ -73,6 +75,7 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         requestHighRefreshRate()
+        CustomColorPaletteStore.init(this)
 
         handleIntent(intent)
 
@@ -101,8 +104,9 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             val appTheme by appViewModel.appTheme.collectAsStateWithLifecycle()
+            val customPalette by CustomColorPaletteStore.palette.collectAsState()
 
-            FastingTrackerTheme(appTheme = appTheme) {
+            FastingTrackerTheme(appTheme = appTheme, customPalette = customPalette) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -189,7 +193,7 @@ fun MainScreen(
             Column {
                 HorizontalDivider(thickness = 1.dp, color = fastingColors.cardBorder)
                 NavigationBar(
-                    containerColor = MaterialTheme.colorScheme.background,
+                    containerColor = fastingColors.bottomBar,
                     tonalElevation = 0.dp
                 ) {
                     destinations.forEachIndexed { index, dest ->
@@ -218,7 +222,7 @@ fun MainScreen(
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                 selectedTextColor = MaterialTheme.colorScheme.primary,
-                                indicatorColor = fastingColors.fastSoftBg,
+                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
                                 unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                 unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
