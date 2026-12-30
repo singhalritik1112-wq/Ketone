@@ -12,16 +12,20 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
@@ -29,13 +33,14 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.filled.InsertChart
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.outlined.InsertChart
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Timer
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -43,16 +48,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,7 +79,6 @@ import com.fastingtracker.presentation.settings.SettingsScreen
 import com.fastingtracker.ui.theme.AppPrimaryBarHeight
 import com.fastingtracker.ui.theme.AppPrimaryBarHorizontalPadding
 import com.fastingtracker.ui.theme.FastingTrackerTheme
-import com.fastingtracker.ui.theme.LocalFastingColors
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
 import com.fastingtracker.ui.theme.LocalThemeStudioConfig
 import com.fastingtracker.ui.theme.ThemeStudioScreen
@@ -73,6 +86,8 @@ import com.fastingtracker.ui.theme.ThemeStudioStore
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -184,15 +199,16 @@ fun MainScreen(
 ) {
     val studioConfig = LocalThemeStudioConfig.current
     val resolvedColors = LocalResolvedThemeColors.current
-    val fastingColors = LocalFastingColors.current
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 4 })
     val coroutineScope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
 
     val destinations = listOf(
-        TopLevelDestination(R.string.nav_timer, Icons.Rounded.Timer, Icons.Outlined.Timer),
-        TopLevelDestination(R.string.nav_stats, Icons.Rounded.BarChart, Icons.Outlined.BarChart),
-        TopLevelDestination(R.string.nav_settings, Icons.Rounded.Settings, Icons.Outlined.Settings),
-        TopLevelDestination(R.string.theme_studio_title, Icons.Rounded.Palette, Icons.Rounded.Palette)
+        TopLevelDestination(R.string.nav_timer, Icons.Filled.Timer, Icons.Outlined.Timer),
+        TopLevelDestination(R.string.nav_stats, Icons.Filled.InsertChart, Icons.Outlined.InsertChart),
+        TopLevelDestination(R.string.nav_settings, Icons.Filled.Settings, Icons.Outlined.Settings),
+        TopLevelDestination(R.string.theme_studio_title, Icons.Filled.Palette, Icons.Outlined.Palette)
     )
 
     // If user tapped "End Fast" from Super Island / notification, jump to Timer page
@@ -235,54 +251,132 @@ fun MainScreen(
                     spotColor = Color.Black.copy(alpha = 0.10f)
                 ),
             shape = barShape,
-            color = fastingColors.bottomBar,
+            color = resolvedColors.bottomBar,
             border = if (studioConfig.bottomBarBorderDp > 0f) {
                 BorderStroke(studioConfig.bottomBarBorderDp.dp, resolvedColors.border)
             } else {
                 null
             }
         ) {
-            Row(
-                modifier = Modifier.fillMaxSize(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                destinations.forEachIndexed { index, dest ->
-                    val selected = pagerState.currentPage == index
-                    val tabTint = if (selected) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        resolvedColors.suggestionText
-                    }
+            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                var isScrubbing by remember { mutableStateOf(false) }
+                var scrubX by remember { mutableFloatStateOf(0f) }
+                var hoveredIndex by remember { mutableIntStateOf(0) }
+                val indicatorAlpha by animateFloatAsState(
+                    targetValue = if (isScrubbing) 1f else 0f,
+                    label = "bottomBarScrubIndicator"
+                )
+                val indicatorRadiusPx = with(density) { 21.dp.toPx() }
+
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(destinations.size) {
+                            val count = destinations.size
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val width = size.width.toFloat().coerceAtLeast(1f)
+                                val segmentWidth = width / count
+                                val downX = down.position.x
+                                var scrubbing = false
+                                var lastHovered = pagerState.currentPage
+                                try {
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (!change.pressed) {
+                                            if (!scrubbing) {
+                                                val tapped = (downX / segmentWidth).toInt().coerceIn(0, count - 1)
+                                                coroutineScope.launch {
+                                                    pagerState.animateScrollToPage(tapped)
+                                                }
+                                            } else {
+                                                change.consume()
+                                            }
+                                            break
+                                        }
+                                        val dx = abs(change.position.x - downX)
+                                        if (!scrubbing && dx > viewConfiguration.touchSlop) {
+                                            scrubbing = true
+                                            isScrubbing = true
+                                            scrubX = change.position.x.coerceIn(0f, width)
+                                            val initialIndex = (scrubX / width * count).toInt().coerceIn(0, count - 1)
+                                            hoveredIndex = initialIndex
+                                            if (initialIndex != lastHovered) {
+                                                lastHovered = initialIndex
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                coroutineScope.launch {
+                                                    pagerState.scrollToPage(initialIndex)
+                                                }
+                                            }
+                                        }
+                                        if (scrubbing) {
+                                            scrubX = change.position.x.coerceIn(0f, width)
+                                            val index = (scrubX / width * count).toInt().coerceIn(0, count - 1)
+                                            if (index != lastHovered) {
+                                                lastHovered = index
+                                                hoveredIndex = index
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                coroutineScope.launch {
+                                                    pagerState.scrollToPage(index)
+                                                }
+                                            }
+                                            change.consume()
+                                        }
+                                    }
+                                } finally {
+                                    if (scrubbing) isScrubbing = false
+                                }
+                            }
+                        }
+                ) {
+                    // Scrub-only tracking halo; invisible at rest (zero grey pill).
                     Box(
                         modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .clickable {
-                                coroutineScope.launch {
-                                    pagerState.animateScrollToPage(index)
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(width = 48.dp, height = 38.dp)
-                                .clip(CircleShape)
-                                .background(
-                                    if (selected) {
-                                        MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                                    } else {
-                                        Color.Transparent
-                                    }
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
-                                contentDescription = stringResource(dest.labelRes),
-                                modifier = Modifier.size(24.dp),
-                                tint = tabTint
+                            .align(Alignment.CenterStart)
+                            .offset {
+                                IntOffset(
+                                    x = (scrubX - indicatorRadiusPx).roundToInt(),
+                                    y = 0
+                                )
+                            }
+                            .size(42.dp)
+                            .alpha(indicatorAlpha)
+                            .background(
+                                color = resolvedColors.bottomBarActiveIcon.copy(alpha = 0.14f),
+                                shape = CircleShape
                             )
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        destinations.forEachIndexed { index, dest ->
+                            val selected = pagerState.currentPage == index
+                            val scale = if (isScrubbing && hoveredIndex == index) 1.12f else 1f
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (selected) dest.selectedIcon else dest.unselectedIcon,
+                                    contentDescription = stringResource(dest.labelRes),
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .graphicsLayer {
+                                            scaleX = scale
+                                            scaleY = scale
+                                        },
+                                    tint = if (selected) {
+                                        resolvedColors.bottomBarActiveIcon
+                                    } else {
+                                        resolvedColors.bottomBarInactiveIcon
+                                    }
+                                )
+                            }
                         }
                     }
                 }

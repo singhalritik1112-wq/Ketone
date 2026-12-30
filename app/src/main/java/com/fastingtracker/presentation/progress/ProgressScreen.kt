@@ -8,7 +8,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +42,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -52,14 +50,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -604,16 +599,24 @@ fun ProgressScreen(
             title = { Text(stringResource(R.string.share_delete_record), color = resolvedColors.cardHeaderText) },
             text = { Text(stringResource(R.string.delete_record_confirm), color = resolvedColors.mainText) },
             confirmButton = {
-                TextButton(onClick = {
-                    session.id?.let { viewModel.deleteSession(it) }
-                    pendingDeleteSession = null
-                }) {
-                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDeleteSession = null }) {
-                    Text(stringResource(R.string.cancel))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    HollowCancelPill(
+                        onClick = { pendingDeleteSession = null },
+                        shape = RoundedCornerShape(studio.buttonCornerDp.dp),
+                        modifier = Modifier.weight(1f)
+                    )
+                    AccentPillButton(
+                        text = stringResource(R.string.delete),
+                        onClick = {
+                            session.id?.let { viewModel.deleteSession(it) }
+                            pendingDeleteSession = null
+                        },
+                        shape = RoundedCornerShape(studio.buttonCornerDp.dp),
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         )
@@ -1282,11 +1285,6 @@ private fun SessionEditorSheet(
     val resolved = LocalResolvedThemeColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val buttonShape = RoundedCornerShape(studio.buttonCornerDp.dp)
-    val buttonBorder = if (studio.buttonBorderDp > 0f) {
-        BorderStroke(studio.buttonBorderDp.dp, resolved.border)
-    } else {
-        null
-    }
     val defaultEnd = remember { Instant.now().minusSeconds(60) }
     val defaultStart = remember { defaultEnd.minusSeconds(16L * 3600) }
 
@@ -1295,8 +1293,6 @@ private fun SessionEditorSheet(
     var selectedPlanId by remember(existingSession, plans) {
         mutableStateOf(existingSession?.planId ?: plans.firstOrNull()?.id ?: 1L)
     }
-    var selectedMood by remember(existingSession) { mutableStateOf(existingSession?.mood) }
-    var notes by remember(existingSession) { mutableStateOf(existingSession?.notes ?: "") }
     var pickingStart by remember { mutableStateOf(false) }
     var pickingEnd by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
@@ -1322,17 +1318,12 @@ private fun SessionEditorSheet(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(if (existingSession != null) R.string.edit_record_title else R.string.add_record_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = resolved.cardHeaderText
-                )
-                if (onDelete != null) {
+            if (onDelete != null) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     IconButton(onClick = { showDeleteConfirm = true }) {
                         Icon(
                             Icons.Rounded.DeleteOutline,
@@ -1357,10 +1348,10 @@ private fun SessionEditorSheet(
                     }
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Text(stringResource(R.string.start_date_time), style = MaterialTheme.typography.labelSmall, color = resolved.cardHeaderText)
+                        Text(stringResource(R.string.start_date_time), style = MaterialTheme.typography.labelSmall, color = resolved.bentoText.copy(alpha = 0.65f))
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(startTime.atZone(zone).format(fmt), style = MaterialTheme.typography.titleSmall, color = resolved.mainText)
+                            Text(startTime.atZone(zone).format(fmt), style = MaterialTheme.typography.titleSmall, color = resolved.bentoText)
                             Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
                         }
                     }
@@ -1377,10 +1368,10 @@ private fun SessionEditorSheet(
                     }
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Text(stringResource(R.string.end_date_time), style = MaterialTheme.typography.labelSmall, color = resolved.cardHeaderText)
+                        Text(stringResource(R.string.end_date_time), style = MaterialTheme.typography.labelSmall, color = resolved.bentoText.copy(alpha = 0.65f))
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(endTime.atZone(zone).format(fmt), style = MaterialTheme.typography.titleSmall, color = resolved.mainText)
+                            Text(endTime.atZone(zone).format(fmt), style = MaterialTheme.typography.titleSmall, color = resolved.bentoText)
                             Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
                         }
                     }
@@ -1432,63 +1423,6 @@ private fun SessionEditorSheet(
                 }
             }
 
-            // Optional 5 Vector Mood Chips
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                val moodShape = RoundedCornerShape(studio.pillCornerDp.dp)
-                FastingVisuals.MOOD_OPTIONS.forEach { moodOption ->
-                    val selected = selectedMood == moodOption.value
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(moodShape)
-                            .background(if (selected) fastingColors.fastSoftBg else resolved.pill)
-                            .border(
-                                width = when {
-                                    selected -> 1.5.dp
-                                    studio.pillBorderDp > 0f -> studio.pillBorderDp.dp
-                                    else -> 0.dp
-                                },
-                                color = when {
-                                    selected -> MaterialTheme.colorScheme.primary
-                                    studio.pillBorderDp > 0f -> resolved.border
-                                    else -> Color.Transparent
-                                },
-                                shape = moodShape
-                            )
-                            .clickable { selectedMood = if (selected) null else moodOption.value }
-                            .padding(vertical = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(moodOption.iconRes),
-                            contentDescription = stringResource(moodOption.labelRes),
-                            modifier = Modifier.size(20.dp),
-                            tint = if (selected) MaterialTheme.colorScheme.primary else resolved.suggestionText
-                        )
-                        Text(
-                            text = stringResource(moodOption.labelRes),
-                            fontSize = 10.sp,
-                            color = if (selected) MaterialTheme.colorScheme.primary else resolved.suggestionText,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-
-            OutlinedTextField(
-                value = notes,
-                onValueChange = { notes = it },
-                placeholder = { Text(stringResource(R.string.note_optional_placeholder), color = resolved.suggestionText) },
-                singleLine = true,
-                shape = RoundedCornerShape(14.dp),
-                modifier = Modifier.fillMaxWidth()
-            )
-
             if (validationError != null) {
                 Text(
                     text = validationError,
@@ -1501,26 +1435,29 @@ private fun SessionEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                OutlinedButton(
+                HollowCancelPill(
                     onClick = onDismiss,
                     modifier = Modifier
                         .weight(1f)
                         .height(AppPrimaryBarHeight),
-                    shape = buttonShape,
-                    border = buttonBorder
-                ) {
-                    Text(stringResource(R.string.cancel))
-                }
-                Button(
-                    onClick = { onSave(selectedPlanId, startTime, endTime, selectedMood, notes.ifBlank { null }) },
+                    shape = buttonShape
+                )
+                AccentPillButton(
+                    text = stringResource(R.string.save),
+                    onClick = {
+                        onSave(
+                            selectedPlanId,
+                            startTime,
+                            endTime,
+                            existingSession?.mood,
+                            existingSession?.notes?.ifBlank { null }
+                        )
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .height(AppPrimaryBarHeight),
-                    shape = buttonShape,
-                    border = buttonBorder
-                ) {
-                    Text(stringResource(R.string.save))
-                }
+                    shape = buttonShape
+                )
             }
         }
     }
@@ -1546,15 +1483,89 @@ private fun SessionEditorSheet(
             containerColor = resolved.card,
             text = { Text(stringResource(R.string.delete_record_confirm), color = resolved.mainText) },
             confirmButton = {
-                TextButton(onClick = { showDeleteConfirm = false; onDelete() }) {
-                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDeleteConfirm = false }) {
-                    Text(stringResource(R.string.cancel))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    HollowCancelPill(
+                        onClick = { showDeleteConfirm = false },
+                        shape = RoundedCornerShape(studio.buttonCornerDp.dp),
+                        modifier = Modifier.weight(1f)
+                    )
+                    AccentPillButton(
+                        text = stringResource(R.string.delete),
+                        onClick = { showDeleteConfirm = false; onDelete() },
+                        shape = RoundedCornerShape(studio.buttonCornerDp.dp),
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun HollowCancelPill(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    shape: androidx.compose.ui.graphics.Shape = CircleShape,
+    height: androidx.compose.ui.unit.Dp = 48.dp
+) {
+    val resolved = LocalResolvedThemeColors.current
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(height),
+        shape = shape,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, resolved.border)
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = stringResource(R.string.cancel),
+                color = resolved.mainText,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccentPillButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    shape: androidx.compose.ui.graphics.Shape = CircleShape,
+    height: androidx.compose.ui.unit.Dp = 48.dp
+) {
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(height),
+        shape = shape,
+        color = resolved.accent,
+        border = if (studio.buttonBorderDp > 0f) {
+            BorderStroke(studio.buttonBorderDp.dp, resolved.border)
+        } else {
+            null
+        }
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                color = resolved.buttonText,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
     }
 }

@@ -92,7 +92,8 @@ fun FastingTrackerTheme(
     studioConfig: ThemeStudioConfig = ThemeStudioConfig(),
     content: @Composable () -> Unit
 ) {
-    val darkTheme = when (theme) {
+    val extraDark = studioConfig.extraDarkEnabled
+    val darkTheme = extraDark || when (theme) {
         AppTheme.DARK -> true
         AppTheme.LIGHT -> false
         AppTheme.SYSTEM -> isSystemInDarkTheme()
@@ -111,25 +112,67 @@ fun FastingTrackerTheme(
     val baseExtended = if (darkTheme) DarkFastingColors else LightFastingColors
 
     val resolved = if (dynamicScheme != null) {
-        ResolvedThemeColors(
-            accent = dynamicScheme.primary,
-            background = dynamicScheme.background,
-            bottomBar = dynamicScheme.surfaceContainer,
-            card = dynamicScheme.surfaceContainerLow,
-            bento = dynamicScheme.surfaceContainerLow,
-            pill = dynamicScheme.surfaceContainerHigh,
-            mainText = dynamicScheme.onSurface,
-            cardHeaderText = dynamicScheme.onSurface,
-            suggestionText = dynamicScheme.onSurfaceVariant,
-            ringTrack = dynamicScheme.surfaceVariant,
-            border = dynamicScheme.outlineVariant
-        )
+        if (extraDark) {
+            ResolvedThemeColors(
+                accent = dynamicScheme.primary,
+                background = Color(0xFF000000),
+                bottomBar = Color(0xFF0D0D11),
+                card = Color(0xFF0B0B0E),
+                bento = Color(0xFF111115),
+                pill = Color(0xFF141419),
+                mainText = Color(0xFFF5F5F7),
+                cardHeaderText = Color(0xFFF5F5F7),
+                suggestionText = Color(0xFF9E9EA8),
+                ringTrack = Color(0xFF1E1E24),
+                border = Color(0xFF2A2A32),
+                bentoText = Color(0xFFF5F5F7),
+                buttonText = contrastingOn(dynamicScheme.primary),
+                bottomBarActiveIcon = dynamicScheme.primary,
+                bottomBarInactiveIcon = Color(0xFF9E9EA8)
+            )
+        } else {
+            ResolvedThemeColors(
+                accent = dynamicScheme.primary,
+                background = dynamicScheme.background,
+                bottomBar = dynamicScheme.surfaceContainer,
+                card = dynamicScheme.surfaceContainerLow,
+                bento = dynamicScheme.surfaceContainerLow,
+                pill = dynamicScheme.surfaceContainerHigh,
+                mainText = dynamicScheme.onSurface,
+                cardHeaderText = dynamicScheme.onSurface,
+                suggestionText = dynamicScheme.onSurfaceVariant,
+                ringTrack = dynamicScheme.surfaceVariant,
+                border = dynamicScheme.outlineVariant,
+                bentoText = dynamicScheme.onSurface,
+                buttonText = contrastingOn(dynamicScheme.primary),
+                bottomBarActiveIcon = dynamicScheme.primary,
+                bottomBarInactiveIcon = dynamicScheme.onSurfaceVariant
+            )
+        }
     } else {
         resolveThemeColors(darkTheme, studioConfig)
     }
 
     val colorScheme = if (dynamicScheme != null) {
-        dynamicScheme
+        if (extraDark) {
+            dynamicScheme.copy(
+                background = Color(0xFF000000),
+                onBackground = resolved.mainText,
+                surface = Color(0xFF000000),
+                onSurface = resolved.mainText,
+                surfaceVariant = resolved.pill,
+                onSurfaceVariant = resolved.suggestionText,
+                surfaceContainerLowest = resolved.card,
+                surfaceContainerLow = resolved.card,
+                surfaceContainer = resolved.bento,
+                surfaceContainerHigh = resolved.pill,
+                surfaceContainerHighest = resolved.pill,
+                outline = resolved.border,
+                outlineVariant = resolved.border
+            )
+        } else {
+            dynamicScheme
+        }
     } else {
         val accent = resolved.accent
         val contrast = contrastingOn(accent)
@@ -171,7 +214,7 @@ fun FastingTrackerTheme(
     }
 
     val extendedColors = if (dynamicScheme != null) {
-        val heatBase = dynamicScheme.surfaceContainerHighest
+        val heatBase = resolved.pill
         FastingExtendedColors(
             fastGradientStart = dynamicScheme.primary,
             fastGradientEnd = dynamicScheme.tertiary,
@@ -179,15 +222,15 @@ fun FastingTrackerTheme(
             eatGradientStart = dynamicScheme.secondary,
             eatGradientEnd = dynamicScheme.tertiary,
             eatSoftBg = dynamicScheme.secondary.copy(alpha = 0.12f),
-            ringTrack = dynamicScheme.surfaceVariant,
-            cardBorder = dynamicScheme.outlineVariant,
+            ringTrack = resolved.ringTrack,
+            cardBorder = resolved.border,
             heatmap0 = heatBase,
             heatmap1 = lerp(heatBase, dynamicScheme.primary, 0.30f),
             heatmap2 = lerp(heatBase, dynamicScheme.primary, 0.62f),
             heatmap3 = dynamicScheme.primary,
-            bottomBar = dynamicScheme.surfaceContainer,
-            bentoSurface = dynamicScheme.surfaceContainerLow,
-            pillSurface = dynamicScheme.surfaceContainerHigh
+            bottomBar = resolved.bottomBar,
+            bentoSurface = resolved.bento,
+            pillSurface = resolved.pill
         )
     } else {
         val accent = resolved.accent

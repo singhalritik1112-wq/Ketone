@@ -57,7 +57,6 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -349,16 +348,24 @@ fun HomeScreen(
             title = { Text(stringResource(R.string.delete_plan_title), color = resolvedColors.cardHeaderText) },
             text = { Text(stringResource(R.string.delete_plan_message, plan.name), color = resolvedColors.mainText) },
             confirmButton = {
-                TextButton(onClick = {
-                    plan.id?.let { viewModel.onDeletePlan(it) }
-                    pendingDeletePlan = null
-                }) {
-                    Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingDeletePlan = null }) {
-                    Text(stringResource(R.string.cancel))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    HollowCancelPill(
+                        onClick = { pendingDeletePlan = null },
+                        shape = RoundedCornerShape(studio.buttonCornerDp.dp),
+                        modifier = Modifier.weight(1f)
+                    )
+                    AccentPillButton(
+                        text = stringResource(R.string.delete),
+                        onClick = {
+                            plan.id?.let { viewModel.onDeletePlan(it) }
+                            pendingDeletePlan = null
+                        },
+                        shape = RoundedCornerShape(studio.buttonCornerDp.dp),
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         )
@@ -842,7 +849,7 @@ private fun TimerScreenBody(
                         Text(
                             text = leftCardLabel,
                             style = MaterialTheme.typography.labelSmall,
-                            color = resolved.cardHeaderText
+                            color = resolved.bentoText.copy(alpha = 0.65f)
                         )
                         if (leftCardEditable) {
                             Icon(
@@ -857,7 +864,7 @@ private fun TimerScreenBody(
                     Text(
                         text = leftCardValue,
                         style = MaterialTheme.typography.titleMedium,
-                        color = resolved.mainText
+                        color = resolved.bentoText
                     )
                 }
             }
@@ -872,13 +879,13 @@ private fun TimerScreenBody(
                     Text(
                         text = rightCardLabel,
                         style = MaterialTheme.typography.labelSmall,
-                        color = resolved.cardHeaderText
+                        color = resolved.bentoText.copy(alpha = 0.65f)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = rightCardValue,
                         style = MaterialTheme.typography.titleMedium,
-                        color = resolved.mainText
+                        color = resolved.bentoText
                     )
                 }
             }
@@ -902,8 +909,8 @@ private fun TimerScreenBody(
                         shape = ctaShape,
                         border = ctaBorder,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = resolved.mainText
+                            containerColor = resolved.accent,
+                            contentColor = resolved.buttonText
                         )
                     ) {
                         Text(
@@ -922,8 +929,8 @@ private fun TimerScreenBody(
                         shape = ctaShape,
                         border = ctaBorder,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary
+                            containerColor = resolved.accent,
+                            contentColor = resolved.buttonText
                         )
                     ) {
                         Text(
@@ -1220,7 +1227,7 @@ private fun CompletionSummarySheet(
                         Text(
                             text = stringResource(R.string.completion_highest_phase),
                             style = MaterialTheme.typography.labelSmall,
-                            color = resolved.cardHeaderText
+                            color = resolved.bentoText.copy(alpha = 0.65f)
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -1235,7 +1242,7 @@ private fun CompletionSummarySheet(
                             Text(
                                 text = stringResource(FastingVisuals.phaseTitleRes(summary.highestPhase)),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = resolved.mainText,
+                                color = resolved.bentoText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1256,7 +1263,7 @@ private fun CompletionSummarySheet(
                         Text(
                             text = stringResource(R.string.completion_streak),
                             style = MaterialTheme.typography.labelSmall,
-                            color = resolved.cardHeaderText
+                            color = resolved.bentoText.copy(alpha = 0.65f)
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -1271,7 +1278,7 @@ private fun CompletionSummarySheet(
                             Text(
                                 text = stringResource(R.string.streak_days_short, summary.updatedStreak),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = resolved.mainText
+                                color = resolved.bentoText
                             )
                         }
                     }
@@ -1410,12 +1417,6 @@ private fun EndFastConfirmationSheet(
     var selectedMood by remember { mutableStateOf<Int?>(null) }
     var note by remember { mutableStateOf("") }
     val buttonShape = RoundedCornerShape(studio.buttonCornerDp.dp)
-    val buttonBorder = if (studio.buttonBorderDp > 0f) {
-        BorderStroke(studio.buttonBorderDp.dp, resolved.border)
-    } else {
-        null
-    }
-
     val elapsedSeconds = Duration.between(progress.startTime, endTime).seconds.coerceAtLeast(0L)
     val isUnderOneHour = elapsedSeconds < EndFastingUseCase.MIN_SAVE_SECONDS
 
@@ -1451,27 +1452,22 @@ private fun EndFastConfirmationSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    OutlinedButton(
+                    HollowPillButton(
+                        text = stringResource(R.string.keep_fasting),
                         onClick = onDismiss,
                         modifier = Modifier
                             .weight(1f)
                             .height(AppPrimaryBarHeight),
-                        shape = buttonShape,
-                        border = buttonBorder
-                    ) {
-                        Text(stringResource(R.string.keep_fasting))
-                    }
-                    Button(
+                        shape = buttonShape
+                    )
+                    AccentPillButton(
+                        text = stringResource(R.string.discard_fast),
                         onClick = { onConfirmEnd(endTime, null, null) },
                         modifier = Modifier
                             .weight(1f)
                             .height(AppPrimaryBarHeight),
-                        shape = buttonShape,
-                        border = buttonBorder,
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                    ) {
-                        Text(stringResource(R.string.discard_fast))
-                    }
+                        shape = buttonShape
+                    )
                 }
             } else {
                 Text(
@@ -1505,7 +1501,7 @@ private fun EndFastConfirmationSheet(
                         Text(
                             text = stringResource(R.string.end_time_label),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = resolved.cardHeaderText
+                            color = resolved.bentoText.copy(alpha = 0.65f)
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -1514,7 +1510,7 @@ private fun EndFastConfirmationSheet(
                             Text(
                                 text = formatSmartClock(endTime),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = resolved.mainText
+                                color = resolved.bentoText
                             )
                             Icon(
                                 Icons.Rounded.Edit,
@@ -1595,26 +1591,21 @@ private fun EndFastConfirmationSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    OutlinedButton(
+                    HollowCancelPill(
                         onClick = onDismiss,
                         modifier = Modifier
                             .weight(1f)
                             .height(AppPrimaryBarHeight),
-                        shape = buttonShape,
-                        border = buttonBorder
-                    ) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                    Button(
+                        shape = buttonShape
+                    )
+                    AccentPillButton(
+                        text = stringResource(R.string.save_fast),
                         onClick = { onConfirmEnd(endTime, selectedMood, note.ifBlank { null }) },
                         modifier = Modifier
                             .weight(1f)
                             .height(AppPrimaryBarHeight),
-                        shape = buttonShape,
-                        border = buttonBorder
-                    ) {
-                        Text(stringResource(R.string.save_fast))
-                    }
+                        shape = buttonShape
+                    )
                 }
             }
         }
@@ -1662,5 +1653,88 @@ private fun formatSmartClock(instant: Instant): String {
         today.plusDays(1) -> stringResource(R.string.tomorrow_prefix, clock)
         today.minusDays(1) -> stringResource(R.string.yesterday_prefix, clock)
         else -> zdt.format(DateTimeFormatter.ofPattern("MM/dd HH:mm"))
+    }
+}
+
+@Composable
+private fun HollowCancelPill(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    shape: androidx.compose.ui.graphics.Shape = CircleShape,
+    height: androidx.compose.ui.unit.Dp = 48.dp
+) {
+    HollowPillButton(
+        text = stringResource(R.string.cancel),
+        onClick = onClick,
+        modifier = modifier,
+        shape = shape,
+        height = height
+    )
+}
+
+@Composable
+private fun HollowPillButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    shape: androidx.compose.ui.graphics.Shape = CircleShape,
+    height: androidx.compose.ui.unit.Dp = 48.dp
+) {
+    val resolved = LocalResolvedThemeColors.current
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(height),
+        shape = shape,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, resolved.border)
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                color = resolved.mainText,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun AccentPillButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    shape: androidx.compose.ui.graphics.Shape = CircleShape,
+    height: androidx.compose.ui.unit.Dp = 48.dp
+) {
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(height),
+        shape = shape,
+        color = resolved.accent,
+        border = if (studio.buttonBorderDp > 0f) {
+            BorderStroke(studio.buttonBorderDp.dp, resolved.border)
+        } else {
+            null
+        }
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                color = resolved.buttonText,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
     }
 }

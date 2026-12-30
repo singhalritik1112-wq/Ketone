@@ -29,26 +29,24 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,12 +57,15 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -74,9 +75,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
@@ -85,11 +88,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fastingtracker.R
 import com.fastingtracker.domain.model.AppTheme
 import com.fastingtracker.presentation.settings.SettingsViewModel
+import com.fastingtracker.ui.components.KetoneSegmentedBar
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.roundToInt
 
 private enum class StudioCategory { COLORS, CORNERS, BORDERS }
 
@@ -104,8 +108,6 @@ fun ThemeStudioScreen(
     var category by remember { mutableStateOf(StudioCategory.COLORS) }
     var pickerSlot by remember { mutableStateOf<ThemeColorSlot?>(null) }
     var resetConfirm by remember { mutableStateOf(false) }
-    var precisionCornerSlot by remember { mutableStateOf<ThemeCornerSlot?>(null) }
-    var precisionBorderSlot by remember { mutableStateOf<ThemeBorderSlot?>(null) }
 
     fun applyColorSlot(slot: ThemeColorSlot, hex: String?) {
         if (studio.dynamicColorEnabled) {
@@ -134,52 +136,51 @@ fun ThemeStudioScreen(
             item {
                 AppearanceCard(
                     selectedTheme = settingsUiState.theme,
-                    onThemeChange = settingsViewModel::onThemeChange
+                    extraDarkEnabled = studio.extraDarkEnabled,
+                    onThemeSelected = { index ->
+                        when (index) {
+                            0 -> {
+                                settingsViewModel.onThemeChange(AppTheme.SYSTEM)
+                                ThemeStudioStore.setExtraDark(context, false)
+                            }
+                            1 -> {
+                                settingsViewModel.onThemeChange(AppTheme.LIGHT)
+                                ThemeStudioStore.setExtraDark(context, false)
+                            }
+                            2 -> {
+                                settingsViewModel.onThemeChange(AppTheme.DARK)
+                                ThemeStudioStore.setExtraDark(context, false)
+                            }
+                            3 -> {
+                                settingsViewModel.onThemeChange(AppTheme.DARK)
+                                ThemeStudioStore.setExtraDark(context, true)
+                            }
+                        }
+                    }
                 )
             }
 
             item {
                 val categories = listOf(
-                    StudioCategory.COLORS to R.string.theme_studio_colors,
-                    StudioCategory.CORNERS to R.string.theme_studio_corners,
-                    StudioCategory.BORDERS to R.string.theme_studio_borders
+                    StudioCategory.COLORS to stringResource(R.string.theme_studio_colors),
+                    StudioCategory.CORNERS to stringResource(R.string.theme_studio_corners),
+                    StudioCategory.BORDERS to stringResource(R.string.theme_studio_borders)
                 )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    categories.forEachIndexed { index, (cat, labelRes) ->
-                        SegmentedButton(
-                            selected = category == cat,
-                            onClick = { category = cat },
-                            shape = SegmentedButtonDefaults.itemShape(
-                                index = index,
-                                count = categories.size,
-                                baseShape = RoundedCornerShape(studio.segmentedCornerDp.dp)
-                            ),
-                            border = if (studio.segmentedBorderDp > 0f) {
-                                BorderStroke(studio.segmentedBorderDp.dp, resolved.border)
-                            } else {
-                                BorderStroke(0.dp, Color.Transparent)
-                            },
-                            colors = SegmentedButtonDefaults.colors(
-                                activeContainerColor = resolved.accent,
-                                activeContentColor = contrastingOnColor(resolved.accent),
-                                inactiveContainerColor = resolved.pill,
-                                inactiveContentColor = resolved.mainText
-                            )
-                        ) {
-                            Text(
-                                text = stringResource(labelRes),
-                                style = MaterialTheme.typography.labelMedium
-                            )
-                        }
-                    }
-                }
+                KetoneSegmentedBar(
+                    options = categories.map { it.second },
+                    selectedIndex = category.ordinal,
+                    onSelect = { index ->
+                        category = StudioCategory.entries.getOrElse(index) { StudioCategory.COLORS }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
 
             item {
                 when (category) {
                     StudioCategory.COLORS -> ColorsCategory(
-                        resolved = resolved,
                         studio = studio,
+                        resolved = resolved,
                         onPick = { pickerSlot = it },
                         onResetSlot = { slot ->
                             ThemeStudioStore.updateColorSlot(context, slot, null)
@@ -191,7 +192,6 @@ fun ThemeStudioScreen(
                         onIncrement = { slot, value ->
                             ThemeStudioStore.updateCornerDp(context, slot, value)
                         },
-                        onReadoutClick = { precisionCornerSlot = it },
                         onResetSlot = { slot ->
                             ThemeStudioStore.updateCornerDp(
                                 context,
@@ -206,7 +206,6 @@ fun ThemeStudioScreen(
                         onIncrement = { slot, value ->
                             ThemeStudioStore.updateBorderDp(context, slot, value)
                         },
-                        onReadoutClick = { precisionBorderSlot = it },
                         onResetSlot = { slot ->
                             ThemeStudioStore.updateBorderDp(
                                 context,
@@ -219,26 +218,23 @@ fun ThemeStudioScreen(
             }
 
             item {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    TextButton(onClick = { resetConfirm = true }) {
-                        Text(
-                            text = "Reset",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = resolved.mainText
-                        )
-                    }
-                }
+                SolidActionPill(
+                    text = "Reset",
+                    onClick = { resetConfirm = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(AppPrimaryBarHeight),
+                    shape = CircleShape,
+                    height = AppPrimaryBarHeight,
+                    textSize = 16.sp
+                )
             }
         }
     }
 
     pickerSlot?.let { slot ->
         ColorPickerDialog(
-            slotLabel = stringResource(themeColorSlotLabelRes(slot)),
+            slotLabel = colorSlotLabel(slot),
             initialHex = themeSlotColor(slot, resolved).toHexRgb(),
             onDismiss = { pickerSlot = null },
             onApply = { hex ->
@@ -266,67 +262,131 @@ fun ThemeStudioScreen(
                 )
             },
             confirmButton = {
-                TextButton(
-                    onClick = {
-                        ThemeStudioStore.resetStudio(context)
-                        resetConfirm = false
-                    }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(stringResource(R.string.color_picker_reset))
+                    HollowCancelPill(
+                        onClick = { resetConfirm = false },
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f)
+                    )
+                    SolidActionPill(
+                        text = stringResource(R.string.color_picker_reset),
+                        onClick = {
+                            ThemeStudioStore.resetStudio(context)
+                            resetConfirm = false
+                        },
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { resetConfirm = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
             }
         )
     }
+}
 
-    precisionCornerSlot?.let { slot ->
-        PrecisionInputDialog(
-            title = "${stringResource(themeCornerSlotLabelRes(slot))} corner",
-            initialValue = studio.cornerDpFor(slot),
-            range = 0f..32f,
-            isDecimal = false,
-            rangeText = "0 – 32 dp",
-            formatInitial = { String.format(Locale.US, "%.0f", it) },
-            onDismiss = { precisionCornerSlot = null },
-            onApply = { value ->
-                ThemeStudioStore.updateCornerDp(context, slot, value)
-                precisionCornerSlot = null
-            }
-        )
-    }
-
-    precisionBorderSlot?.let { slot ->
-        PrecisionInputDialog(
-            title = "${stringResource(themeBorderSlotLabelRes(slot))} border",
-            initialValue = studio.borderDpFor(slot),
-            range = 0f..3f,
-            isDecimal = true,
-            rangeText = "0.0 – 3.0 dp",
-            formatInitial = { String.format(Locale.US, "%.1f", it) },
-            onDismiss = { precisionBorderSlot = null },
-            onApply = { value ->
-                ThemeStudioStore.updateBorderDp(context, slot, value)
-                precisionBorderSlot = null
-            }
-        )
-    }
+@Composable
+private fun colorSlotLabel(slot: ThemeColorSlot): String = when (slot) {
+    ThemeColorSlot.BOTTOM_BAR_ACTIVE_ICON -> "Tab Active"
+    ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> "Tab Inactive"
+    ThemeColorSlot.BENTO_TEXT -> "Bento Text"
+    ThemeColorSlot.BUTTON_TEXT -> "Button Text"
+    else -> stringResource(themeColorSlotLabelRes(slot))
 }
 
 private fun contrastingOnColor(color: Color): Color =
     if (color.luminance() > 0.5f) Color(0xFF111113) else Color.White
 
 @Composable
+private fun HollowCancelPill(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    shape: androidx.compose.ui.graphics.Shape = CircleShape,
+    height: Dp = 48.dp
+) {
+    val resolved = LocalResolvedThemeColors.current
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(height),
+        shape = shape,
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, resolved.border)
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = stringResource(R.string.cancel),
+                color = resolved.mainText,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
+private fun SolidActionPill(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    shape: androidx.compose.ui.graphics.Shape = CircleShape,
+    height: Dp = 48.dp,
+    textSize: androidx.compose.ui.unit.TextUnit = 14.sp,
+    enabled: Boolean = true
+) {
+    val resolved = LocalResolvedThemeColors.current
+    val studio = LocalThemeStudioConfig.current
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .height(height)
+            .alpha(if (enabled) 1f else 0.45f),
+        shape = shape,
+        color = resolved.accent,
+        border = if (studio.buttonBorderDp > 0f) {
+            BorderStroke(studio.buttonBorderDp.dp, resolved.border)
+        } else {
+            null
+        }
+    ) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                color = resolved.buttonText,
+                fontSize = textSize,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1
+            )
+        }
+    }
+}
+
+@Composable
 private fun AppearanceCard(
     selectedTheme: AppTheme,
-    onThemeChange: (AppTheme) -> Unit
+    extraDarkEnabled: Boolean,
+    onThemeSelected: (Int) -> Unit
 ) {
     val context = LocalContext.current
     val studio = LocalThemeStudioConfig.current
     val resolved = LocalResolvedThemeColors.current
+    val selectedIndex = if (extraDarkEnabled) {
+        3
+    } else {
+        when (selectedTheme) {
+            AppTheme.SYSTEM -> 0
+            AppTheme.LIGHT -> 1
+            AppTheme.DARK -> 2
+        }
+    }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(studio.cardCornerDp.dp),
@@ -345,42 +405,12 @@ private fun AppearanceCard(
                 color = resolved.cardHeaderText
             )
             Spacer(modifier = Modifier.height(12.dp))
-            val themes = listOf(
-                AppTheme.SYSTEM to R.string.theme_system,
-                AppTheme.LIGHT to R.string.theme_light,
-                AppTheme.DARK to R.string.theme_dark
+            KetoneSegmentedBar(
+                options = listOf("System", "Light", "Dark", "Extra Dark"),
+                selectedIndex = selectedIndex,
+                onSelect = onThemeSelected,
+                modifier = Modifier.fillMaxWidth()
             )
-            val segmentedShape = RoundedCornerShape(studio.segmentedCornerDp.dp)
-            val segmentedBorder = if (studio.segmentedBorderDp > 0f) {
-                BorderStroke(studio.segmentedBorderDp.dp, resolved.border)
-            } else {
-                BorderStroke(0.dp, Color.Transparent)
-            }
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                themes.forEachIndexed { index, (theme, labelRes) ->
-                    SegmentedButton(
-                        selected = selectedTheme == theme,
-                        onClick = { onThemeChange(theme) },
-                        shape = SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = themes.size,
-                            baseShape = segmentedShape
-                        ),
-                        border = segmentedBorder,
-                        colors = SegmentedButtonDefaults.colors(
-                            activeContainerColor = resolved.accent,
-                            activeContentColor = contrastingOnColor(resolved.accent),
-                            inactiveContainerColor = resolved.pill,
-                            inactiveContentColor = resolved.mainText
-                        )
-                    ) {
-                        Text(
-                            text = stringResource(labelRes),
-                            style = MaterialTheme.typography.labelMedium
-                        )
-                    }
-                }
-            }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 Spacer(modifier = Modifier.height(12.dp))
                 Row(
@@ -446,96 +476,67 @@ private fun ColorsCategory(
     onResetSlot: (ThemeColorSlot) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (studio.dynamicColorEnabled) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(studio.pillCornerDp.dp),
-                color = resolved.pill,
-                border = if (studio.pillBorderDp > 0f) {
-                    BorderStroke(studio.pillBorderDp.dp, resolved.border)
-                } else {
-                    null
-                }
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(resolved.accent)
-                    )
-                    Text(
-                        text = stringResource(R.string.studio_using_dynamic),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = resolved.suggestionText
-                    )
-                }
-            }
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(studio.cardCornerDp.dp),
+        color = resolved.card,
+        border = if (studio.cardBorderDp > 0f) {
+            BorderStroke(studio.cardBorderDp.dp, resolved.border)
+        } else {
+            null
         }
-
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(studio.cardCornerDp.dp),
-            color = resolved.card,
-            border = if (studio.cardBorderDp > 0f) {
-                BorderStroke(studio.cardBorderDp.dp, resolved.border)
-            } else {
-                null
-            }
-        ) {
-            Column(modifier = Modifier.padding(vertical = 16.dp)) {
-                SwatchSection(
-                    title = "ACCENT & CHROME",
-                    items = listOf(
-                        ThemeColorSlot.ACCENT to "Accent",
-                        ThemeColorSlot.RING_TRACK to "Ring Track",
-                        ThemeColorSlot.BORDER to "Borders"
-                    ),
-                    resolved = resolved,
-                    onPick = onPick,
-                    onLongPress = { slot ->
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onResetSlot(slot)
-                    }
-                )
-                SectionDivider(resolved)
-                SwatchSection(
-                    title = "SURFACES",
-                    items = listOf(
-                        ThemeColorSlot.BACKGROUND to "Background",
-                        ThemeColorSlot.CARD to "Cards",
-                        ThemeColorSlot.BENTO to "Bento",
-                        ThemeColorSlot.BOTTOM_BAR to "Bottom Bar",
-                        ThemeColorSlot.PILL to "Pills"
-                    ),
-                    resolved = resolved,
-                    onPick = onPick,
-                    onLongPress = { slot ->
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onResetSlot(slot)
-                    }
-                )
-                SectionDivider(resolved)
-                SwatchSection(
-                    title = "TEXT",
-                    items = listOf(
-                        ThemeColorSlot.MAIN_TEXT to "Main Text",
-                        ThemeColorSlot.CARD_HEADER_TEXT to "Card Header",
-                        ThemeColorSlot.SUGGESTION_TEXT to "Suggestion"
-                    ),
-                    resolved = resolved,
-                    onPick = onPick,
-                    onLongPress = { slot ->
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onResetSlot(slot)
-                    }
-                )
-            }
+    ) {
+        Column(modifier = Modifier.padding(vertical = 16.dp)) {
+            SwatchSection(
+                title = "ACCENT & CHROME",
+                items = listOf(
+                    ThemeColorSlot.ACCENT to "Accent",
+                    ThemeColorSlot.RING_TRACK to "Ring Track",
+                    ThemeColorSlot.BORDER to "Borders"
+                ),
+                resolved = resolved,
+                onPick = onPick,
+                onLongPress = { slot ->
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onResetSlot(slot)
+                }
+            )
+            SectionDivider(resolved)
+            SwatchSection(
+                title = "SURFACES & TAB BAR",
+                items = listOf(
+                    ThemeColorSlot.BACKGROUND to "Background",
+                    ThemeColorSlot.CARD to "Cards",
+                    ThemeColorSlot.BENTO to "Bento",
+                    ThemeColorSlot.BOTTOM_BAR to "Bottom Bar",
+                    ThemeColorSlot.PILL to "Pills",
+                    ThemeColorSlot.BOTTOM_BAR_ACTIVE_ICON to "Tab Active",
+                    ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON to "Tab Inactive"
+                ),
+                resolved = resolved,
+                onPick = onPick,
+                onLongPress = { slot ->
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onResetSlot(slot)
+                }
+            )
+            SectionDivider(resolved)
+            SwatchSection(
+                title = "TEXT",
+                items = listOf(
+                    ThemeColorSlot.MAIN_TEXT to "Main Text",
+                    ThemeColorSlot.CARD_HEADER_TEXT to "Card Header",
+                    ThemeColorSlot.SUGGESTION_TEXT to "Suggestion",
+                    ThemeColorSlot.BENTO_TEXT to "Bento Text",
+                    ThemeColorSlot.BUTTON_TEXT to "Button Text"
+                ),
+                resolved = resolved,
+                onPick = onPick,
+                onLongPress = { slot ->
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onResetSlot(slot)
+                }
+            )
         }
     }
 }
@@ -605,7 +606,7 @@ private fun ColorSwatchCell(
     modifier: Modifier = Modifier
 ) {
     val resolved = LocalResolvedThemeColors.current
-    val isDark = resolved.background.luminance() < 0.5f
+    val isDark = resolved.background.luminance() < 0.5f || resolved.background == Color.Black
     val borderColor = if (isDark) {
         Color.White.copy(alpha = 0.18f)
     } else {
@@ -643,7 +644,6 @@ private fun CornersCategory(
     studio: ThemeStudioConfig,
     resolved: ResolvedThemeColors,
     onIncrement: (ThemeCornerSlot, Float) -> Unit,
-    onReadoutClick: (ThemeCornerSlot) -> Unit,
     onResetSlot: (ThemeCornerSlot) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -654,14 +654,11 @@ private fun CornersCategory(
                         label = stringResource(themeCornerSlotLabelRes(slot)),
                         value = studio.cornerDpFor(slot),
                         previewColor = cornerPreviewColor(slot, resolved),
+                        previewBorderDp = borderDpForCornerSlot(slot, studio),
                         resolved = resolved,
-                        onDecrement = {
-                            onIncrement(slot, (studio.cornerDpFor(slot) - CORNER_STEP).coerceIn(0f, 32f))
+                        onValueChange = { value ->
+                            onIncrement(slot, value.roundToInt().toFloat().coerceIn(0f, 32f))
                         },
-                        onIncrement = {
-                            onIncrement(slot, (studio.cornerDpFor(slot) + CORNER_STEP).coerceIn(0f, 32f))
-                        },
-                        onReadoutClick = { onReadoutClick(slot) },
                         onReset = { onResetSlot(slot) }
                     )
                 }
@@ -679,14 +676,11 @@ private fun CornersCategory(
                         label = stringResource(themeCornerSlotLabelRes(slot)),
                         value = studio.cornerDpFor(slot),
                         previewColor = cornerPreviewColor(slot, resolved),
+                        previewBorderDp = borderDpForCornerSlot(slot, studio),
                         resolved = resolved,
-                        onDecrement = {
-                            onIncrement(slot, (studio.cornerDpFor(slot) - CORNER_STEP).coerceIn(0f, 32f))
+                        onValueChange = { value ->
+                            onIncrement(slot, value.roundToInt().toFloat().coerceIn(0f, 32f))
                         },
-                        onIncrement = {
-                            onIncrement(slot, (studio.cornerDpFor(slot) + CORNER_STEP).coerceIn(0f, 32f))
-                        },
-                        onReadoutClick = { onReadoutClick(slot) },
                         onReset = { onResetSlot(slot) }
                     )
                 }
@@ -695,22 +689,40 @@ private fun CornersCategory(
     }
 }
 
-private const val CORNER_STEP = 2f
-private const val BORDER_STEP = 0.5f
+private const val CORNER_STEP = 1f
+private const val BORDER_STEP = 0.1f
+
+@Composable
+private fun ElementPreviewCircle(
+    fill: Color,
+    borderDp: Float,
+    resolved: ResolvedThemeColors
+) {
+    val hasBorder = borderDp > 0f
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .background(fill)
+            .border(
+                width = if (hasBorder) borderDp.dp else 0.75.dp,
+                color = if (hasBorder) resolved.border else resolved.border.copy(alpha = 0.45f),
+                shape = CircleShape
+            )
+    )
+}
 
 @Composable
 private fun CornerStepperRow(
     label: String,
     value: Float,
     previewColor: Color,
+    previewBorderDp: Float,
     resolved: ResolvedThemeColors,
-    onDecrement: () -> Unit,
-    onIncrement: () -> Unit,
-    onReadoutClick: () -> Unit,
+    onValueChange: (Float) -> Unit,
     onReset: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val previewShape = scaledPreviewShape(value)
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -730,12 +742,10 @@ private fun CornerStepperRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(previewShape)
-                    .background(previewColor)
-                    .border(1.dp, resolved.border, previewShape)
+            ElementPreviewCircle(
+                fill = previewColor,
+                borderDp = previewBorderDp,
+                resolved = resolved
             )
             Text(
                 text = label,
@@ -745,12 +755,14 @@ private fun CornerStepperRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        StepperPill(
-            valueText = String.format(Locale.US, "%.0f dp", value),
+        ValueStepperPill(
+            value = value,
+            isDecimal = false,
+            step = CORNER_STEP,
+            minValue = 0f,
+            maxValue = 32f,
             resolved = resolved,
-            onDecrement = onDecrement,
-            onIncrement = onIncrement,
-            onReadoutClick = onReadoutClick
+            onValueChange = onValueChange
         )
     }
 }
@@ -760,7 +772,6 @@ private fun BordersCategory(
     studio: ThemeStudioConfig,
     resolved: ResolvedThemeColors,
     onIncrement: (ThemeBorderSlot, Float) -> Unit,
-    onReadoutClick: (ThemeBorderSlot) -> Unit,
     onResetSlot: (ThemeBorderSlot) -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -771,15 +782,10 @@ private fun BordersCategory(
                         label = stringResource(themeBorderSlotLabelRes(slot)),
                         value = studio.borderDpFor(slot),
                         previewColor = borderPreviewColor(slot, resolved),
-                        previewCornerDp = borderCornerDp(slot, studio),
                         resolved = resolved,
-                        onDecrement = {
-                            onIncrement(slot, (studio.borderDpFor(slot) - BORDER_STEP).coerceIn(0f, 3f))
+                        onValueChange = { value ->
+                            onIncrement(slot, snapBorder(value))
                         },
-                        onIncrement = {
-                            onIncrement(slot, (studio.borderDpFor(slot) + BORDER_STEP).coerceIn(0f, 3f))
-                        },
-                        onReadoutClick = { onReadoutClick(slot) },
                         onReset = { onResetSlot(slot) }
                     )
                 }
@@ -797,15 +803,10 @@ private fun BordersCategory(
                         label = stringResource(themeBorderSlotLabelRes(slot)),
                         value = studio.borderDpFor(slot),
                         previewColor = borderPreviewColor(slot, resolved),
-                        previewCornerDp = borderCornerDp(slot, studio),
                         resolved = resolved,
-                        onDecrement = {
-                            onIncrement(slot, (studio.borderDpFor(slot) - BORDER_STEP).coerceIn(0f, 3f))
+                        onValueChange = { value ->
+                            onIncrement(slot, snapBorder(value))
                         },
-                        onIncrement = {
-                            onIncrement(slot, (studio.borderDpFor(slot) + BORDER_STEP).coerceIn(0f, 3f))
-                        },
-                        onReadoutClick = { onReadoutClick(slot) },
                         onReset = { onResetSlot(slot) }
                     )
                 }
@@ -814,20 +815,19 @@ private fun BordersCategory(
     }
 }
 
+private fun snapBorder(value: Float): Float =
+    ((value * 10f).roundToInt() / 10f).coerceIn(0f, 3.0f)
+
 @Composable
 private fun BorderStepperRow(
     label: String,
     value: Float,
     previewColor: Color,
-    previewCornerDp: Float,
     resolved: ResolvedThemeColors,
-    onDecrement: () -> Unit,
-    onIncrement: () -> Unit,
-    onReadoutClick: () -> Unit,
+    onValueChange: (Float) -> Unit,
     onReset: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    val previewShape = scaledPreviewShape(previewCornerDp)
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -847,18 +847,10 @@ private fun BorderStepperRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(previewShape)
-                    .background(previewColor)
-                    .then(
-                        if (value > 0f) {
-                            Modifier.border(value.dp, resolved.border, previewShape)
-                        } else {
-                            Modifier
-                        }
-                    )
+            ElementPreviewCircle(
+                fill = previewColor,
+                borderDp = value,
+                resolved = resolved
             )
             Text(
                 text = label,
@@ -868,25 +860,81 @@ private fun BorderStepperRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        StepperPill(
-            valueText = String.format(Locale.US, "%.1f dp", value),
+        ValueStepperPill(
+            value = value,
+            isDecimal = true,
+            step = BORDER_STEP,
+            minValue = 0f,
+            maxValue = 3f,
             resolved = resolved,
-            onDecrement = onDecrement,
-            onIncrement = onIncrement,
-            onReadoutClick = onReadoutClick
+            onValueChange = onValueChange
         )
     }
 }
 
 @Composable
-private fun StepperPill(
-    valueText: String,
+private fun ValueStepperPill(
+    value: Float,
+    isDecimal: Boolean,
+    step: Float,
+    minValue: Float,
+    maxValue: Float,
     resolved: ResolvedThemeColors,
-    onDecrement: () -> Unit,
-    onIncrement: () -> Unit,
-    onReadoutClick: () -> Unit
+    onValueChange: (Float) -> Unit
 ) {
     val studio = LocalThemeStudioConfig.current
+    var isEditing by remember { mutableStateOf(false) }
+    var hadFocus by remember { mutableStateOf(false) }
+    var text by remember { mutableStateOf("") }
+    val focusRequester = remember { FocusRequester() }
+
+    fun snap(input: Float): Float = if (isDecimal) {
+        ((input * 10f).roundToInt() / 10f).coerceIn(minValue, maxValue)
+    } else {
+        input.roundToInt().toFloat().coerceIn(minValue, maxValue)
+    }
+
+    fun formattedValue(v: Float): String = if (isDecimal) {
+        String.format(Locale.US, "%.1fdp", v)
+    } else {
+        "${v.roundToInt()}dp"
+    }
+
+    fun startEditing() {
+        text = if (isDecimal) {
+            String.format(Locale.US, "%.1f", value)
+        } else {
+            value.roundToInt().toString()
+        }
+        hadFocus = false
+        isEditing = true
+    }
+
+    fun parseAndCommit(apply: Boolean): Float? {
+        val parsed = text.trim().replace(',', '.').toFloatOrNull()
+        val snapped = if (parsed != null && parsed.isFinite()) snap(parsed) else null
+        if (apply && snapped != null) onValueChange(snapped)
+        isEditing = false
+        hadFocus = false
+        return snapped
+    }
+
+    fun stepBy(delta: Float) {
+        val base = if (isEditing) {
+            parseAndCommit(apply = true) ?: value
+        } else {
+            value
+        }
+        onValueChange(snap(base + delta))
+    }
+
+    LaunchedEffect(isEditing) {
+        if (isEditing) {
+            hadFocus = false
+            focusRequester.requestFocus()
+        }
+    }
+
     Surface(
         shape = RoundedCornerShape(studio.pillCornerDp.dp),
         color = resolved.pill,
@@ -904,24 +952,58 @@ private fun StepperPill(
                 icon = Icons.Rounded.Remove,
                 contentDescription = stringResource(R.string.action_decrease),
                 tint = resolved.mainText,
-                onStep = onDecrement
+                onStep = { stepBy(-step) }
             )
-            Text(
-                text = valueText,
-                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.SemiBold,
-                color = resolved.mainText,
-                textAlign = TextAlign.Center,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onReadoutClick)
-                    .padding(horizontal = 6.dp, vertical = 4.dp)
-            )
+            if (isEditing) {
+                BasicTextField(
+                    value = text,
+                    onValueChange = { raw ->
+                        text = raw.filter { it.isDigit() || it == '.' || it == ',' || it == '-' }.take(6)
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = if (isDecimal) KeyboardType.Decimal else KeyboardType.Number,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { parseAndCommit(apply = true) }
+                    ),
+                    cursorBrush = SolidColor(resolved.accent),
+                    textStyle = MaterialTheme.typography.labelMedium.copy(
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = resolved.mainText,
+                        textAlign = TextAlign.Center
+                    ),
+                    modifier = Modifier
+                        .widthIn(min = 42.dp, max = 56.dp)
+                        .focusRequester(focusRequester)
+                        .onFocusChanged { focusState ->
+                            if (focusState.isFocused) {
+                                hadFocus = true
+                            } else if (hadFocus) {
+                                parseAndCommit(apply = true)
+                            }
+                        }
+                )
+            } else {
+                Text(
+                    text = formattedValue(value),
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.SemiBold,
+                    color = resolved.mainText,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(onClick = { startEditing() })
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                )
+            }
             HoldableStepperButton(
                 icon = Icons.Rounded.Add,
                 contentDescription = stringResource(R.string.action_increase),
                 tint = resolved.mainText,
-                onStep = onIncrement
+                onStep = { stepBy(step) }
             )
         }
     }
@@ -951,12 +1033,12 @@ private fun HoldableStepperButton(
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         }
                         val repeatJob = launch {
-                            delay(350)
+                            kotlinx.coroutines.delay(350)
                             while (isActive) {
                                 if (currentEnabled.value) {
                                     currentOnStep.value()
                                 }
-                                delay(65)
+                                kotlinx.coroutines.delay(65)
                             }
                         }
                         try {
@@ -976,70 +1058,6 @@ private fun HoldableStepperButton(
             tint = tint
         )
     }
-}
-
-@Composable
-private fun PrecisionInputDialog(
-    title: String,
-    initialValue: Float,
-    range: ClosedFloatingPointRange<Float>,
-    isDecimal: Boolean,
-    rangeText: String,
-    formatInitial: (Float) -> String,
-    onDismiss: () -> Unit,
-    onApply: (Float) -> Unit
-) {
-    val studio = LocalThemeStudioConfig.current
-    val resolved = LocalResolvedThemeColors.current
-    var text by remember(initialValue) { mutableStateOf(formatInitial(initialValue)) }
-    val focusRequester = remember { FocusRequester() }
-    val parsed = text.trim().replace(',', '.').toFloatOrNull()
-    val valid = parsed != null && parsed.isFinite()
-
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(studio.sheetCornerDp.dp),
-        containerColor = resolved.card,
-        title = {
-            Text(text = title, color = resolved.cardHeaderText)
-        },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it },
-                singleLine = true,
-                isError = !valid,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = if (isDecimal) KeyboardType.Decimal else KeyboardType.Number
-                ),
-                supportingText = {
-                    Text(text = rangeText, color = resolved.suggestionText)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focusRequester)
-            )
-        },
-        confirmButton = {
-            TextButton(
-                enabled = valid,
-                onClick = {
-                    parsed?.let { onApply(it.coerceIn(range.start, range.endInclusive)) }
-                }
-            ) {
-                Text(stringResource(R.string.color_picker_apply))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        }
-    )
 }
 
 @Composable
@@ -1065,6 +1083,7 @@ private fun ColorPickerDialog(
     }
     val currentColor = Color.hsl(hue, saturation, lightness)
     val parsedInput = parseHexColor(hexInput)
+    val applyShape = RoundedCornerShape(studio.buttonCornerDp.dp)
 
     fun syncHslFromHex(value: String) {
         val color = parseHexColor(value) ?: return
@@ -1265,22 +1284,22 @@ private fun ColorPickerDialog(
             }
         },
         confirmButton = {
-            Button(
-                onClick = { parsedInput?.let { onApply(it.toHexRgb()) } },
-                enabled = parsedInput != null,
-                shape = RoundedCornerShape(studio.buttonCornerDp.dp),
-                border = if (studio.buttonBorderDp > 0f) {
-                    BorderStroke(studio.buttonBorderDp.dp, resolved.border)
-                } else {
-                    null
-                }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text(stringResource(R.string.color_picker_apply))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
+                HollowCancelPill(
+                    onClick = onDismiss,
+                    shape = applyShape,
+                    modifier = Modifier.weight(1f)
+                )
+                SolidActionPill(
+                    text = stringResource(R.string.color_picker_apply),
+                    onClick = { parsedInput?.let { onApply(it.toHexRgb()) } },
+                    enabled = parsedInput != null,
+                    shape = applyShape,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     )
@@ -1305,17 +1324,15 @@ private fun borderPreviewColor(slot: ThemeBorderSlot, resolved: ResolvedThemeCol
     ThemeBorderSlot.BOTTOM_BAR -> resolved.bottomBar
 }
 
-private fun borderCornerDp(slot: ThemeBorderSlot, studio: ThemeStudioConfig): Float = when (slot) {
-    ThemeBorderSlot.CARD -> studio.cardCornerDp
-    ThemeBorderSlot.BENTO -> studio.bentoCornerDp
-    ThemeBorderSlot.BUTTON -> studio.buttonCornerDp
-    ThemeBorderSlot.PILL -> studio.pillCornerDp
-    ThemeBorderSlot.SEGMENTED -> studio.segmentedCornerDp
-    ThemeBorderSlot.BOTTOM_BAR -> studio.bottomBarCornerDp
+private fun borderDpForCornerSlot(slot: ThemeCornerSlot, studio: ThemeStudioConfig): Float = when (slot) {
+    ThemeCornerSlot.CARD -> studio.cardBorderDp
+    ThemeCornerSlot.BENTO -> studio.bentoBorderDp
+    ThemeCornerSlot.BUTTON -> studio.buttonBorderDp
+    ThemeCornerSlot.PILL -> studio.pillBorderDp
+    ThemeCornerSlot.SEGMENTED -> studio.segmentedBorderDp
+    ThemeCornerSlot.BOTTOM_BAR -> studio.bottomBarBorderDp
+    ThemeCornerSlot.SHEET -> studio.cardBorderDp
 }
-
-private fun scaledPreviewShape(cornerDp: Float): RoundedCornerShape =
-    RoundedCornerShape((cornerDp / 3f).coerceIn(0f, 14f).dp)
 
 private fun themeSlotColor(slot: ThemeColorSlot, resolved: ResolvedThemeColors): Color = when (slot) {
     ThemeColorSlot.ACCENT -> resolved.accent
@@ -1329,6 +1346,10 @@ private fun themeSlotColor(slot: ThemeColorSlot, resolved: ResolvedThemeColors):
     ThemeColorSlot.SUGGESTION_TEXT -> resolved.suggestionText
     ThemeColorSlot.RING_TRACK -> resolved.ringTrack
     ThemeColorSlot.BORDER -> resolved.border
+    ThemeColorSlot.BOTTOM_BAR_ACTIVE_ICON -> resolved.bottomBarActiveIcon
+    ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> resolved.bottomBarInactiveIcon
+    ThemeColorSlot.BENTO_TEXT -> resolved.bentoText
+    ThemeColorSlot.BUTTON_TEXT -> resolved.buttonText
 }
 
 private fun themeColorSlotLabelRes(slot: ThemeColorSlot): Int = when (slot) {
@@ -1343,6 +1364,10 @@ private fun themeColorSlotLabelRes(slot: ThemeColorSlot): Int = when (slot) {
     ThemeColorSlot.SUGGESTION_TEXT -> R.string.studio_label_suggestion_text
     ThemeColorSlot.RING_TRACK -> R.string.studio_label_ring_track
     ThemeColorSlot.BORDER -> R.string.studio_label_borders
+    ThemeColorSlot.BOTTOM_BAR_ACTIVE_ICON -> R.string.studio_label_accent
+    ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> R.string.studio_label_accent
+    ThemeColorSlot.BENTO_TEXT -> R.string.studio_label_main_text
+    ThemeColorSlot.BUTTON_TEXT -> R.string.studio_label_main_text
 }
 
 private fun themeBorderSlotLabelRes(slot: ThemeBorderSlot): Int = when (slot) {

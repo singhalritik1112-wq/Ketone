@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -25,7 +26,11 @@ enum class ThemeColorSlot(val prefKey: String) {
     CARD_HEADER_TEXT("cardHeaderTextHex"),
     SUGGESTION_TEXT("suggestionTextHex"),
     RING_TRACK("ringTrackHex"),
-    BORDER("borderHex")
+    BORDER("borderHex"),
+    BOTTOM_BAR_ACTIVE_ICON("bottomBarActiveIconHex"),
+    BOTTOM_BAR_INACTIVE_ICON("bottomBarInactiveIconHex"),
+    BENTO_TEXT("bentoTextHex"),
+    BUTTON_TEXT("buttonTextHex")
 }
 
 enum class ThemeBorderSlot(val prefKey: String) {
@@ -49,6 +54,7 @@ enum class ThemeCornerSlot(val prefKey: String) {
 
 data class ThemeStudioConfig(
     val dynamicColorEnabled: Boolean = false,
+    val extraDarkEnabled: Boolean = false,
     val accentHex: String? = null,
     val backgroundHex: String? = null,
     val bottomBarHex: String? = null,
@@ -60,6 +66,10 @@ data class ThemeStudioConfig(
     val suggestionTextHex: String? = null,
     val ringTrackHex: String? = null,
     val borderHex: String? = null,
+    val bottomBarActiveIconHex: String? = null,
+    val bottomBarInactiveIconHex: String? = null,
+    val bentoTextHex: String? = null,
+    val buttonTextHex: String? = null,
     val cardBorderDp: Float = 1f,
     val buttonBorderDp: Float = 0f,
     val pillBorderDp: Float = 0.5f,
@@ -82,6 +92,9 @@ data class ThemeStudioConfig(
                 cardHex != null || bentoHex != null || pillHex != null ||
                 mainTextHex != null || cardHeaderTextHex != null || suggestionTextHex != null ||
                 ringTrackHex != null || borderHex != null ||
+                bottomBarActiveIconHex != null || bottomBarInactiveIconHex != null ||
+                bentoTextHex != null || buttonTextHex != null ||
+                extraDarkEnabled != defaults.extraDarkEnabled ||
                 cardBorderDp != defaults.cardBorderDp ||
                 buttonBorderDp != defaults.buttonBorderDp ||
                 pillBorderDp != defaults.pillBorderDp ||
@@ -109,6 +122,10 @@ data class ThemeStudioConfig(
         ThemeColorSlot.SUGGESTION_TEXT -> suggestionTextHex
         ThemeColorSlot.RING_TRACK -> ringTrackHex
         ThemeColorSlot.BORDER -> borderHex
+        ThemeColorSlot.BOTTOM_BAR_ACTIVE_ICON -> bottomBarActiveIconHex
+        ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> bottomBarInactiveIconHex
+        ThemeColorSlot.BENTO_TEXT -> bentoTextHex
+        ThemeColorSlot.BUTTON_TEXT -> buttonTextHex
     }
 
     fun withColorSlot(slot: ThemeColorSlot, hex: String?): ThemeStudioConfig = when (slot) {
@@ -123,6 +140,10 @@ data class ThemeStudioConfig(
         ThemeColorSlot.SUGGESTION_TEXT -> copy(suggestionTextHex = hex)
         ThemeColorSlot.RING_TRACK -> copy(ringTrackHex = hex)
         ThemeColorSlot.BORDER -> copy(borderHex = hex)
+        ThemeColorSlot.BOTTOM_BAR_ACTIVE_ICON -> copy(bottomBarActiveIconHex = hex)
+        ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> copy(bottomBarInactiveIconHex = hex)
+        ThemeColorSlot.BENTO_TEXT -> copy(bentoTextHex = hex)
+        ThemeColorSlot.BUTTON_TEXT -> copy(buttonTextHex = hex)
     }
 
     fun borderDpFor(slot: ThemeBorderSlot): Float = when (slot) {
@@ -176,30 +197,86 @@ data class ResolvedThemeColors(
     val cardHeaderText: Color,
     val suggestionText: Color,
     val ringTrack: Color,
-    val border: Color
+    val border: Color,
+    val bentoText: Color,
+    val buttonText: Color,
+    val bottomBarActiveIcon: Color,
+    val bottomBarInactiveIcon: Color
 )
 
 internal fun resolveThemeColors(dark: Boolean, config: ThemeStudioConfig): ResolvedThemeColors {
     fun override(hex: String?): Color? = hex?.let(::parseHexColor)
+    val isExtraDark = config.extraDarkEnabled
+    val accent = override(config.accentHex) ?: if (dark) Color(0xFFFFFFFF) else Color(0xFF000000)
+    val mainText = if (isExtraDark) {
+        Color(0xFFF5F5F7)
+    } else {
+        override(config.mainTextHex) ?: if (dark) Color(0xFFF4F4F6) else Color(0xFF111113)
+    }
+    val cardHeaderText = if (isExtraDark) {
+        Color(0xFFF5F5F7)
+    } else {
+        override(config.cardHeaderTextHex) ?: if (dark) Color(0xFFF4F4F6) else Color(0xFF111113)
+    }
+    val suggestionText = if (isExtraDark) {
+        Color(0xFF9E9EA8)
+    } else {
+        override(config.suggestionTextHex) ?: if (dark) Color(0xFF9E9EA8) else Color(0xFF636369)
+    }
+    val background = if (isExtraDark) Color(0xFF000000) else {
+        override(config.backgroundHex) ?: if (dark) Color(0xFF0E0E10) else Color(0xFFF0F1F3)
+    }
+    val bottomBar = if (isExtraDark) Color(0xFF0D0D11) else {
+        override(config.bottomBarHex) ?: if (dark) Color(0xFF161619) else Color(0xFFFFFFFF)
+    }
+    val card = if (isExtraDark) Color(0xFF0B0B0E) else {
+        override(config.cardHex) ?: if (dark) Color(0xFF18181B) else Color(0xFFFFFFFF)
+    }
+    val bento = if (isExtraDark) Color(0xFF111115) else {
+        override(config.bentoHex) ?: if (dark) Color(0xFF1E1E22) else Color(0xFFFFFFFF)
+    }
+    val pill = if (isExtraDark) Color(0xFF141419) else {
+        override(config.pillHex) ?: if (dark) Color(0xFF222226) else Color(0xFFFFFFFF)
+    }
+    val ringTrack = if (isExtraDark) Color(0xFF1E1E24) else {
+        override(config.ringTrackHex) ?: if (dark) Color(0xFF2B2B31) else Color(0xFFDFDFE4)
+    }
+    val border = if (isExtraDark) Color(0xFF2A2A32) else {
+        override(config.borderHex) ?: if (dark) Color(0xFF2A2A30) else Color(0xFFE2E2E7)
+    }
+    val bentoText = if (isExtraDark) Color(0xFFF5F5F7) else {
+        override(config.bentoTextHex) ?: mainText
+    }
+    val buttonText = override(config.buttonTextHex) ?: if (accent.luminance() > 0.72f) {
+        Color(0xFF111113)
+    } else {
+        Color.White
+    }
+    val bottomBarActiveIcon = override(config.bottomBarActiveIconHex) ?: accent
+    val bottomBarInactiveIcon = override(config.bottomBarInactiveIconHex) ?: suggestionText
     return ResolvedThemeColors(
-        accent = override(config.accentHex) ?: if (dark) Color(0xFFFFFFFF) else Color(0xFF000000),
-        background = override(config.backgroundHex) ?: if (dark) Color(0xFF0E0E10) else Color(0xFFF0F1F3),
-        bottomBar = override(config.bottomBarHex) ?: if (dark) Color(0xFF161619) else Color(0xFFE7E8EA),
-        card = override(config.cardHex) ?: if (dark) Color(0xFF18181B) else Color(0xFFFFFFFF),
-        bento = override(config.bentoHex) ?: if (dark) Color(0xFF1E1E22) else Color(0xFFFFFFFF),
-        pill = override(config.pillHex) ?: if (dark) Color(0xFF2A2A2F) else Color(0xFFFFFFFF),
-        mainText = override(config.mainTextHex) ?: if (dark) Color(0xFFF4F4F6) else Color(0xFF111113),
-        cardHeaderText = override(config.cardHeaderTextHex) ?: if (dark) Color(0xFFF4F4F6) else Color(0xFF111113),
-        suggestionText = override(config.suggestionTextHex) ?: if (dark) Color(0xFF9E9EA8) else Color(0xFF636369),
-        ringTrack = override(config.ringTrackHex) ?: if (dark) Color(0xFF2B2B31) else Color(0xFFDFDFE4),
-        border = override(config.borderHex) ?: if (dark) Color(0xFF2A2A30) else Color(0xFFE2E2E7)
+        accent = accent,
+        background = background,
+        bottomBar = bottomBar,
+        card = card,
+        bento = bento,
+        pill = pill,
+        mainText = mainText,
+        cardHeaderText = cardHeaderText,
+        suggestionText = suggestionText,
+        ringTrack = ringTrack,
+        border = border,
+        bentoText = bentoText,
+        buttonText = buttonText,
+        bottomBarActiveIcon = bottomBarActiveIcon,
+        bottomBarInactiveIcon = bottomBarInactiveIcon
     )
 }
 
 private val DefaultResolvedLightColors = ResolvedThemeColors(
     accent = Color(0xFF000000),
     background = Color(0xFFF0F1F3),
-    bottomBar = Color(0xFFE7E8EA),
+    bottomBar = Color(0xFFFFFFFF),
     card = Color(0xFFFFFFFF),
     bento = Color(0xFFFFFFFF),
     pill = Color(0xFFFFFFFF),
@@ -207,7 +284,11 @@ private val DefaultResolvedLightColors = ResolvedThemeColors(
     cardHeaderText = Color(0xFF111113),
     suggestionText = Color(0xFF636369),
     ringTrack = Color(0xFFDFDFE4),
-    border = Color(0xFFE2E2E7)
+    border = Color(0xFFE2E2E7),
+    bentoText = Color(0xFF111113),
+    buttonText = Color.White,
+    bottomBarActiveIcon = Color(0xFF000000),
+    bottomBarInactiveIcon = Color(0xFF636369)
 )
 
 val LocalThemeStudioConfig = staticCompositionLocalOf { ThemeStudioConfig() }
@@ -226,6 +307,7 @@ fun Color.toHexRgb(): String = String.format(Locale.US, "#%06X", toArgb() and 0x
 object ThemeStudioStore {
     private const val PREFS_NAME = "ketone_theme_studio"
     private const val KEY_DYNAMIC = "dynamicColorEnabled"
+    private const val KEY_EXTRA_DARK = "extraDarkEnabled"
     private const val KEY_COLOR_HISTORY = "colorHistory"
     private const val KEY_SCHEMA = "prefs_schema_version"
     private const val SCHEMA_VERSION = 2
@@ -258,6 +340,7 @@ object ThemeStudioStore {
             prefs.getFloat(slot.prefKey, defaults.cornerDpFor(slot)).coerceIn(0f, 32f)
         _config.value = ThemeStudioConfig(
             dynamicColorEnabled = prefs.getBoolean(KEY_DYNAMIC, false),
+            extraDarkEnabled = prefs.getBoolean(KEY_EXTRA_DARK, false),
             accentHex = readHex(ThemeColorSlot.ACCENT),
             backgroundHex = readHex(ThemeColorSlot.BACKGROUND),
             bottomBarHex = readHex(ThemeColorSlot.BOTTOM_BAR),
@@ -269,6 +352,10 @@ object ThemeStudioStore {
             suggestionTextHex = readHex(ThemeColorSlot.SUGGESTION_TEXT),
             ringTrackHex = readHex(ThemeColorSlot.RING_TRACK),
             borderHex = readHex(ThemeColorSlot.BORDER),
+            bottomBarActiveIconHex = readHex(ThemeColorSlot.BOTTOM_BAR_ACTIVE_ICON),
+            bottomBarInactiveIconHex = readHex(ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON),
+            bentoTextHex = readHex(ThemeColorSlot.BENTO_TEXT),
+            buttonTextHex = readHex(ThemeColorSlot.BUTTON_TEXT),
             cardBorderDp = readBorder(ThemeBorderSlot.CARD),
             buttonBorderDp = readBorder(ThemeBorderSlot.BUTTON),
             pillBorderDp = readBorder(ThemeBorderSlot.PILL),
@@ -290,6 +377,11 @@ object ThemeStudioStore {
     fun setDynamicColor(context: Context, enabled: Boolean) {
         prefs(context).edit().putBoolean(KEY_DYNAMIC, enabled).apply()
         _config.value = _config.value.copy(dynamicColorEnabled = enabled)
+    }
+
+    fun setExtraDark(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_EXTRA_DARK, enabled).apply()
+        _config.value = _config.value.copy(extraDarkEnabled = enabled)
     }
 
     fun updateColorSlot(context: Context, slot: ThemeColorSlot, hex: String?) {
@@ -334,10 +426,11 @@ object ThemeStudioStore {
         ThemeCornerSlot.entries.forEach { editor.putFloat(it.prefKey, defaults.cornerDpFor(it)) }
         editor.putInt(KEY_SCHEMA, SCHEMA_VERSION)
         editor.remove(KEY_COLOR_HISTORY)
+        editor.putBoolean(KEY_EXTRA_DARK, false)
         editor.apply()
         val cleared = ThemeColorSlot.entries.fold(_config.value) { acc, slot ->
             acc.withColorSlot(slot, null)
-        }.copy(colorHistory = emptyList())
+        }.copy(colorHistory = emptyList(), extraDarkEnabled = false)
         val withBorders = ThemeBorderSlot.entries.fold(cleared) { acc, slot ->
             acc.withBorderDp(slot, defaults.borderDpFor(slot))
         }
@@ -361,21 +454,17 @@ object ThemeStudioStore {
             cardHeaderTextHex = live.cardHeaderText.toHexRgb(),
             suggestionTextHex = live.suggestionText.toHexRgb(),
             ringTrackHex = live.ringTrack.toHexRgb(),
-            borderHex = live.border.toHexRgb()
+            borderHex = live.border.toHexRgb(),
+            bottomBarActiveIconHex = live.bottomBarActiveIcon.toHexRgb(),
+            bottomBarInactiveIconHex = live.bottomBarInactiveIcon.toHexRgb(),
+            bentoTextHex = live.bentoText.toHexRgb(),
+            buttonTextHex = live.buttonText.toHexRgb()
         )
         val editor = prefs(context).edit()
         editor.putBoolean(KEY_DYNAMIC, false)
-        editor.putString(ThemeColorSlot.ACCENT.prefKey, updated.accentHex)
-        editor.putString(ThemeColorSlot.BACKGROUND.prefKey, updated.backgroundHex)
-        editor.putString(ThemeColorSlot.BOTTOM_BAR.prefKey, updated.bottomBarHex)
-        editor.putString(ThemeColorSlot.CARD.prefKey, updated.cardHex)
-        editor.putString(ThemeColorSlot.BENTO.prefKey, updated.bentoHex)
-        editor.putString(ThemeColorSlot.PILL.prefKey, updated.pillHex)
-        editor.putString(ThemeColorSlot.MAIN_TEXT.prefKey, updated.mainTextHex)
-        editor.putString(ThemeColorSlot.CARD_HEADER_TEXT.prefKey, updated.cardHeaderTextHex)
-        editor.putString(ThemeColorSlot.SUGGESTION_TEXT.prefKey, updated.suggestionTextHex)
-        editor.putString(ThemeColorSlot.RING_TRACK.prefKey, updated.ringTrackHex)
-        editor.putString(ThemeColorSlot.BORDER.prefKey, updated.borderHex)
+        ThemeColorSlot.entries.forEach { slot ->
+            editor.putString(slot.prefKey, updated.colorHexFor(slot))
+        }
         editor.apply()
         _config.value = updated
     }

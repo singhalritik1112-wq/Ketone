@@ -34,9 +34,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -53,7 +50,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -75,9 +71,6 @@ private fun isExtendedPlan(plan: Plan): Boolean =
 
 private fun isDailyPlan(plan: Plan): Boolean =
     plan.eatingHours != null && plan.eatingHours > 0
-
-private fun contrastingOnColor(color: Color): Color =
-    if (color.luminance() > 0.5f) Color(0xFF111113) else Color.White
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -150,15 +143,13 @@ private fun PlansGridContent(
     onDeletePlan: (Plan) -> Unit,
     onCreateClick: () -> Unit
 ) {
-    val studio = LocalThemeStudioConfig.current
-    val resolved = LocalResolvedThemeColors.current
     val dailyPlans = plans.filter { it.isDefault && isDailyPlan(it) }.sortedBy { it.fastingHours }
     val extendedPlans = plans.filter { it.isDefault && isExtendedPlan(it) }.sortedBy { it.fastingHours }
     val customPlans = plans.filter { !it.isDefault }
     val categories = listOf(
-        PlanCategory.DAILY to R.string.plan_category_daily,
-        PlanCategory.EXTENDED to R.string.plan_category_extended,
-        PlanCategory.CUSTOM to R.string.plan_category_custom
+        PlanCategory.DAILY to stringResource(R.string.plan_category_daily),
+        PlanCategory.EXTENDED to stringResource(R.string.plan_category_extended),
+        PlanCategory.CUSTOM to stringResource(R.string.plan_category_custom)
     )
 
     Column(
@@ -169,35 +160,14 @@ private fun PlansGridContent(
             .padding(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            categories.forEachIndexed { index, (cat, labelRes) ->
-                SegmentedButton(
-                    selected = category == cat,
-                    onClick = { onCategoryChange(cat) },
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = categories.size,
-                        baseShape = RoundedCornerShape(studio.segmentedCornerDp.dp)
-                    ),
-                    border = if (studio.segmentedBorderDp > 0f) {
-                        BorderStroke(studio.segmentedBorderDp.dp, resolved.border)
-                    } else {
-                        BorderStroke(0.dp, Color.Transparent)
-                    },
-                    colors = SegmentedButtonDefaults.colors(
-                        activeContainerColor = resolved.accent,
-                        activeContentColor = contrastingOnColor(resolved.accent),
-                        inactiveContainerColor = resolved.pill,
-                        inactiveContentColor = resolved.mainText
-                    )
-                ) {
-                    Text(
-                        text = stringResource(labelRes),
-                        style = MaterialTheme.typography.labelMedium
-                    )
-                }
-            }
-        }
+        KetoneSegmentedBar(
+            options = categories.map { it.second },
+            selectedIndex = category.ordinal,
+            onSelect = { index ->
+                onCategoryChange(PlanCategory.entries.getOrElse(index) { PlanCategory.DAILY })
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
 
         when (category) {
             PlanCategory.DAILY -> {
@@ -380,7 +350,7 @@ private fun NewPlanTile(
                 text = "+ New plan",
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = resolved.mainText,
+                color = resolved.bentoText,
                 textAlign = TextAlign.Center
             )
         }
@@ -447,7 +417,7 @@ private fun PlanBentoCard(
                     text = ratioText,
                     fontSize = 24.sp,
                     fontWeight = FontWeight.Bold,
-                    color = resolved.mainText,
+                    color = resolved.bentoText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -476,7 +446,7 @@ private fun PlanBentoCard(
                     Text(
                         text = subtitle,
                         fontSize = 12.sp,
-                        color = resolved.suggestionText,
+                        color = resolved.bentoText.copy(alpha = 0.65f),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
@@ -490,7 +460,7 @@ private fun PlanBentoCard(
                                 imageVector = Icons.Rounded.DeleteOutline,
                                 contentDescription = stringResource(R.string.delete),
                                 modifier = Modifier.size(16.dp),
-                                tint = resolved.suggestionText
+                                tint = resolved.bentoText.copy(alpha = 0.65f)
                             )
                         }
                     }
@@ -510,7 +480,7 @@ private fun PlanBentoCard(
                         imageVector = Icons.Rounded.Check,
                         contentDescription = null,
                         modifier = Modifier.size(13.dp),
-                        tint = contrastingOnColor(resolved.accent)
+                        tint = resolved.buttonText
                     )
                 }
             }
@@ -539,12 +509,6 @@ private fun PlanBuilderContent(
         stringResource(R.string.plan_daily_desc, fastingHours, 24 - fastingHours)
     }
     val eatingFraction = if (isExtended) 0f else (24 - fastingHours).toFloat() / 24f
-    val segmentedShape = RoundedCornerShape(studio.segmentedCornerDp.dp)
-    val segmentedBorder = if (studio.segmentedBorderDp > 0f) {
-        BorderStroke(studio.segmentedBorderDp.dp, resolved.border)
-    } else {
-        BorderStroke(0.dp, Color.Transparent)
-    }
 
     Column(
         modifier = Modifier
@@ -596,7 +560,7 @@ private fun PlanBuilderContent(
                     text = ratioText,
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Bold,
-                    color = resolved.mainText
+                    color = resolved.bentoText
                 )
                 Canvas(
                     modifier = Modifier
@@ -625,44 +589,25 @@ private fun PlanBuilderContent(
             }
         }
 
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-            val types = listOf(
-                false to R.string.plan_category_daily,
-                true to R.string.plan_category_extended
-            )
-            types.forEachIndexed { index, (extended, labelRes) ->
-                SegmentedButton(
-                    selected = isExtended == extended,
-                    onClick = {
-                        if (isExtended != extended) {
-                            isExtended = extended
-                            fastingHours = if (extended) {
-                                fastingHours.coerceIn(24, 72)
-                            } else {
-                                fastingHours.coerceIn(12, 23)
-                            }
-                        }
-                    },
-                    shape = SegmentedButtonDefaults.itemShape(
-                        index = index,
-                        count = types.size,
-                        baseShape = segmentedShape
-                    ),
-                    border = segmentedBorder,
-                    colors = SegmentedButtonDefaults.colors(
-                        activeContainerColor = resolved.accent,
-                        activeContentColor = contrastingOnColor(resolved.accent),
-                        inactiveContainerColor = resolved.pill,
-                        inactiveContentColor = resolved.mainText
-                    )
-                ) {
-                    Text(
-                        text = stringResource(labelRes),
-                        style = MaterialTheme.typography.labelMedium
-                    )
+        KetoneSegmentedBar(
+            options = listOf(
+                stringResource(R.string.plan_category_daily),
+                stringResource(R.string.plan_category_extended)
+            ),
+            selectedIndex = if (isExtended) 1 else 0,
+            onSelect = { index ->
+                val extended = index == 1
+                if (isExtended != extended) {
+                    isExtended = extended
+                    fastingHours = if (extended) {
+                        fastingHours.coerceIn(24, 72)
+                    } else {
+                        fastingHours.coerceIn(12, 23)
+                    }
                 }
-            }
-        }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -762,7 +707,7 @@ private fun PlanBuilderContent(
             },
             colors = ButtonDefaults.buttonColors(
                 containerColor = resolved.accent,
-                contentColor = contrastingOnColor(resolved.accent)
+                contentColor = resolved.buttonText
             )
         ) {
             Text(
