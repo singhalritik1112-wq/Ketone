@@ -1,6 +1,7 @@
-# Room: keep entities and DAOs (Room uses reflection on field names)
+# Room: keep entities, DAOs and database implementations (reflection on field names)
 -keep class com.fastingtracker.data.local.entity.** { *; }
 -keep class com.fastingtracker.data.local.dao.** { *; }
+-keep class * extends androidx.room.RoomDatabase
 -keep @androidx.room.Entity class * { *; }
 -keep @androidx.room.Dao class * { *; }
 -keepclassmembers class * {
@@ -8,11 +9,25 @@
     @androidx.room.* <fields>;
 }
 
+# Gson: keep reflection models, TypeAdapters and serialized fields
+-keep class com.google.gson.** { *; }
+-keep class * extends com.google.gson.TypeAdapter
+-keep class * implements com.google.gson.TypeAdapterFactory
+-keep class * implements com.google.gson.JsonSerializer
+-keep class * implements com.google.gson.JsonDeserializer
+-keep class com.google.gson.reflect.TypeToken { *; }
+-keep class * extends com.google.gson.reflect.TypeToken
+-keepclassmembers,allowobfuscation class * {
+    @com.google.gson.annotations.SerializedName <fields>;
+}
+-keep,allowobfuscation @com.google.gson.annotations.SerializedName class *
+
 # Domain models, Backup DTOs, and Type-Safe Navigation routes (kotlinx.serialization)
 -keep class com.fastingtracker.domain.model.** { *; }
 -keep class com.fastingtracker.data.backup.** { *; }
 -keep class com.fastingtracker.navigation.** { *; }
--keepattributes *Annotation*, InnerClasses
+-keep @kotlinx.serialization.Serializable class * { *; }
+-keepattributes *Annotation*, InnerClasses, Signature, RuntimeVisibleAnnotations, AnnotationDefault
 -dontnote kotlinx.serialization.AnnotationsKt
 -keepclassmembers class kotlinx.serialization.json.** {
     *** Companion;
@@ -30,10 +45,16 @@
 
 # Hilt, WorkManager & Glance Widget EntryPoints
 -keep class dagger.hilt.** { *; }
+-keep class dagger.hilt.internal.** { *; }
 -keep class * extends dagger.hilt.android.internal.managers.* { *; }
 -keep @dagger.hilt.android.HiltAndroidApp class *
 -keep @dagger.hilt.android.AndroidEntryPoint class *
+-keep class com.fastingtracker.di.** { *; }
 -keep class com.fastingtracker.widget.** { *; }
+-keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver { *; }
+-keep class * extends androidx.glance.appwidget.GlanceAppWidget { *; }
+-keep class androidx.glance.** { *; }
+-keep class * extends androidx.work.ListenableWorker { *; }
 -keep class com.fastingtracker.notification.LiveUpdateRefreshWorker { *; }
 
 # Coroutines

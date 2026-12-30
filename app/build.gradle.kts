@@ -59,12 +59,16 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            isDebuggable = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (System.getenv("FASTING_KEYSTORE_PATH") != null) {
-                signingConfig = signingConfigs.getByName("release")
+            signingConfig = if (System.getenv("FASTING_KEYSTORE_PATH") != null) {
+                signingConfigs.getByName("release")
+            } else {
+                // Fall back to the debug signing config so CI artifacts are directly installable.
+                signingConfigs.getByName("debug")
             }
         }
         debug {

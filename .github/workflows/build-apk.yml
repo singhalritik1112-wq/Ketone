@@ -1,4 +1,4 @@
-name: Build Debug APK
+name: Build Release APK
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
 
 jobs:
   build-apk:
-    name: Build FOSS Debug APK
+    name: Build FOSS Release APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -18,14 +18,14 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Build FOSS debug APK
+      - name: Build FOSS release APK
         run: |
           chmod +x gradlew
-          ./gradlew :app:assembleFossDebug
+          ./gradlew :app:assembleFossRelease
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ketone-foss-debug-apk
-          path: app/build/outputs/apk/foss/debug/*.apk
+          name: ketone-foss-release-apk
+          path: app/build/outputs/apk/foss/release/*.apk
           if-no-files-found: error

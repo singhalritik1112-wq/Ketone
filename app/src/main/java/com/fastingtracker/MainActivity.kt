@@ -12,8 +12,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Settings
@@ -21,7 +25,6 @@ import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,37 +34,30 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import com.fastingtracker.navigation.NavGraph
-import com.fastingtracker.navigation.SettingsRoute
-import com.fastingtracker.navigation.StatsRoute
-import com.fastingtracker.navigation.TimerRoute
 import com.fastingtracker.notification.NotificationHelper
 import com.fastingtracker.presentation.AppViewModel
+import com.fastingtracker.presentation.home.HomeScreen
+import com.fastingtracker.presentation.progress.ProgressScreen
+import com.fastingtracker.presentation.settings.SettingsScreen
 import com.fastingtracker.ui.theme.FastingTrackerTheme
 import com.fastingtracker.ui.theme.LocalFastingColors
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -105,7 +101,6 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             val appTheme by appViewModel.appTheme.collectAsStateWithLifecycle()
-            val showDisclaimer by appViewModel.showDisclaimer.collectAsStateWithLifecycle()
 
             FastingTrackerTheme(appTheme = appTheme) {
                 Surface(
@@ -116,29 +111,6 @@ class MainActivity : AppCompatActivity() {
                         endFastTriggerCount = endFastTriggerCount,
                         onEndFastTriggerConsumed = { endFastTriggerCount = 0 }
                     )
-
-                    if (showDisclaimer) {
-                        AlertDialog(
-                            onDismissRequest = { /* non-dismissable */ },
-                            title = {
-                                Text(
-                                    text = stringResource(R.string.disclaimer_title),
-                                    fontWeight = FontWeight.Bold
-                                )
-                            },
-                            text = {
-                                Text(
-                                    text = stringResource(R.string.disclaimer_message),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            },
-                            confirmButton = {
-                                TextButton(onClick = { appViewModel.acceptDisclaimer() }) {
-                                    Text(stringResource(R.string.disclaimer_accept))
-                                }
-                            }
-                        )
-                    }
                 }
             }
         }
@@ -183,34 +155,31 @@ class MainActivity : AppCompatActivity() {
 }
 
 private data class TopLevelDestination(
-    val route: Any,
     val labelRes: Int,
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector
 )
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MainScreen(
     endFastTriggerCount: Int = 0,
     onEndFastTriggerConsumed: () -> Unit = {}
 ) {
-    val navController = rememberNavController()
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 3 })
+    val coroutineScope = rememberCoroutineScope()
     val fastingColors = LocalFastingColors.current
 
     val destinations = listOf(
-        TopLevelDestination(TimerRoute, R.string.nav_timer, Icons.Rounded.Timer, Icons.Outlined.Timer),
-        TopLevelDestination(StatsRoute, R.string.nav_stats, Icons.Rounded.BarChart, Icons.Outlined.BarChart),
-        TopLevelDestination(SettingsRoute, R.string.nav_settings, Icons.Rounded.Settings, Icons.Outlined.Settings)
+        TopLevelDestination(R.string.nav_timer, Icons.Rounded.Timer, Icons.Outlined.Timer),
+        TopLevelDestination(R.string.nav_stats, Icons.Rounded.BarChart, Icons.Outlined.BarChart),
+        TopLevelDestination(R.string.nav_settings, Icons.Rounded.Settings, Icons.Outlined.Settings)
     )
 
-    // If user tapped "End Fast" from Super Island / notification, jump to Timer tab
+    // If user tapped "End Fast" from Super Island / notification, jump to Timer page
     LaunchedEffect(endFastTriggerCount) {
         if (endFastTriggerCount > 0) {
-            navController.navigate(TimerRoute) {
-                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
-            }
+            pagerState.animateScrollToPage(0)
         }
     }
 
@@ -223,22 +192,13 @@ fun MainScreen(
                     containerColor = MaterialTheme.colorScheme.background,
                     tonalElevation = 0.dp
                 ) {
-                    val navBackStackEntry by navController.currentBackStackEntryAsState()
-                    val currentDestination = navBackStackEntry?.destination
-
-                    destinations.forEach { dest ->
-                        val selected = currentDestination?.hierarchy?.any {
-                            it.hasRoute(dest.route::class)
-                        } == true
+                    destinations.forEachIndexed { index, dest ->
+                        val selected = pagerState.currentPage == index
                         NavigationBarItem(
                             selected = selected,
                             onClick = {
-                                navController.navigate(dest.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
+                                coroutineScope.launch {
+                                    pagerState.animateScrollToPage(index)
                                 }
                             },
                             icon = {
@@ -268,11 +228,21 @@ fun MainScreen(
             }
         }
     ) { innerPadding ->
-        NavGraph(
-            navController = navController,
-            innerPadding = innerPadding,
-            endFastTriggerCount = endFastTriggerCount,
-            onEndFastTriggerConsumed = onEndFastTriggerConsumed
-        )
+        HorizontalPager(
+            state = pagerState,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            beyondViewportPageCount = 1
+        ) { page ->
+            when (page) {
+                0 -> HomeScreen(
+                    endFastTriggerCount = endFastTriggerCount,
+                    onEndFastTriggerConsumed = onEndFastTriggerConsumed
+                )
+                1 -> ProgressScreen()
+                else -> SettingsScreen()
+            }
+        }
     }
 }
