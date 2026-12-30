@@ -1,0 +1,363 @@
+package com.fastingtracker.ui.theme
+
+import android.content.Context
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import java.util.Locale
+
+val AppPrimaryBarHeight = 56.dp
+val AppPrimaryBarHorizontalPadding = 24.dp
+val AppFloatingBarClearance = 92.dp
+
+enum class ThemeColorSlot(val prefKey: String) {
+    ACCENT("accentHex"),
+    BACKGROUND("backgroundHex"),
+    BOTTOM_BAR("bottomBarHex"),
+    CARD("cardHex"),
+    BENTO("bentoHex"),
+    PILL("pillHex"),
+    TEXT("textHex"),
+    RING_TRACK("ringTrackHex"),
+    BORDER("borderHex")
+}
+
+enum class ThemeBorderSlot(val prefKey: String) {
+    CARD("cardBorderDp"),
+    BUTTON("buttonBorderDp"),
+    PILL("pillBorderDp"),
+    SEGMENTED("segmentedBorderDp"),
+    BENTO("bentoBorderDp"),
+    BOTTOM_BAR("bottomBarBorderDp")
+}
+
+enum class ThemeCornerSlot(val prefKey: String) {
+    CARD("cardCornerDp"),
+    BUTTON("buttonCornerDp"),
+    PILL("pillCornerDp"),
+    SEGMENTED("segmentedCornerDp"),
+    BENTO("bentoCornerDp"),
+    BOTTOM_BAR("bottomBarCornerDp"),
+    SHEET("sheetCornerDp")
+}
+
+data class ThemeStudioConfig(
+    val dynamicColorEnabled: Boolean = false,
+    val showBottomBarLabels: Boolean = false,
+    val accentHex: String? = null,
+    val backgroundHex: String? = null,
+    val bottomBarHex: String? = null,
+    val cardHex: String? = null,
+    val bentoHex: String? = null,
+    val pillHex: String? = null,
+    val textHex: String? = null,
+    val ringTrackHex: String? = null,
+    val borderHex: String? = null,
+    val cardBorderDp: Float = 0f,
+    val buttonBorderDp: Float = 0f,
+    val pillBorderDp: Float = 0.5f,
+    val segmentedBorderDp: Float = 0.5f,
+    val bentoBorderDp: Float = 0f,
+    val bottomBarBorderDp: Float = 0f,
+    val cardCornerDp: Float = 20f,
+    val buttonCornerDp: Float = 28f,
+    val pillCornerDp: Float = 24f,
+    val segmentedCornerDp: Float = 24f,
+    val bentoCornerDp: Float = 20f,
+    val bottomBarCornerDp: Float = 28f,
+    val sheetCornerDp: Float = 28f
+) {
+    val hasCustomOverrides: Boolean
+        get() {
+            val defaults = ThemeStudioConfig()
+            return accentHex != null || backgroundHex != null || bottomBarHex != null ||
+                cardHex != null || bentoHex != null || pillHex != null || textHex != null ||
+                ringTrackHex != null || borderHex != null ||
+                cardBorderDp != defaults.cardBorderDp ||
+                buttonBorderDp != defaults.buttonBorderDp ||
+                pillBorderDp != defaults.pillBorderDp ||
+                segmentedBorderDp != defaults.segmentedBorderDp ||
+                bentoBorderDp != defaults.bentoBorderDp ||
+                bottomBarBorderDp != defaults.bottomBarBorderDp ||
+                cardCornerDp != defaults.cardCornerDp ||
+                buttonCornerDp != defaults.buttonCornerDp ||
+                pillCornerDp != defaults.pillCornerDp ||
+                segmentedCornerDp != defaults.segmentedCornerDp ||
+                bentoCornerDp != defaults.bentoCornerDp ||
+                bottomBarCornerDp != defaults.bottomBarCornerDp ||
+                sheetCornerDp != defaults.sheetCornerDp
+        }
+
+    fun colorHexFor(slot: ThemeColorSlot): String? = when (slot) {
+        ThemeColorSlot.ACCENT -> accentHex
+        ThemeColorSlot.BACKGROUND -> backgroundHex
+        ThemeColorSlot.BOTTOM_BAR -> bottomBarHex
+        ThemeColorSlot.CARD -> cardHex
+        ThemeColorSlot.BENTO -> bentoHex
+        ThemeColorSlot.PILL -> pillHex
+        ThemeColorSlot.TEXT -> textHex
+        ThemeColorSlot.RING_TRACK -> ringTrackHex
+        ThemeColorSlot.BORDER -> borderHex
+    }
+
+    fun withColorSlot(slot: ThemeColorSlot, hex: String?): ThemeStudioConfig = when (slot) {
+        ThemeColorSlot.ACCENT -> copy(accentHex = hex)
+        ThemeColorSlot.BACKGROUND -> copy(backgroundHex = hex)
+        ThemeColorSlot.BOTTOM_BAR -> copy(bottomBarHex = hex)
+        ThemeColorSlot.CARD -> copy(cardHex = hex)
+        ThemeColorSlot.BENTO -> copy(bentoHex = hex)
+        ThemeColorSlot.PILL -> copy(pillHex = hex)
+        ThemeColorSlot.TEXT -> copy(textHex = hex)
+        ThemeColorSlot.RING_TRACK -> copy(ringTrackHex = hex)
+        ThemeColorSlot.BORDER -> copy(borderHex = hex)
+    }
+
+    fun borderDpFor(slot: ThemeBorderSlot): Float = when (slot) {
+        ThemeBorderSlot.CARD -> cardBorderDp
+        ThemeBorderSlot.BUTTON -> buttonBorderDp
+        ThemeBorderSlot.PILL -> pillBorderDp
+        ThemeBorderSlot.SEGMENTED -> segmentedBorderDp
+        ThemeBorderSlot.BENTO -> bentoBorderDp
+        ThemeBorderSlot.BOTTOM_BAR -> bottomBarBorderDp
+    }
+
+    fun withBorderDp(slot: ThemeBorderSlot, dp: Float): ThemeStudioConfig = when (slot) {
+        ThemeBorderSlot.CARD -> copy(cardBorderDp = dp)
+        ThemeBorderSlot.BUTTON -> copy(buttonBorderDp = dp)
+        ThemeBorderSlot.PILL -> copy(pillBorderDp = dp)
+        ThemeBorderSlot.SEGMENTED -> copy(segmentedBorderDp = dp)
+        ThemeBorderSlot.BENTO -> copy(bentoBorderDp = dp)
+        ThemeBorderSlot.BOTTOM_BAR -> copy(bottomBarBorderDp = dp)
+    }
+
+    fun cornerDpFor(slot: ThemeCornerSlot): Float = when (slot) {
+        ThemeCornerSlot.CARD -> cardCornerDp
+        ThemeCornerSlot.BUTTON -> buttonCornerDp
+        ThemeCornerSlot.PILL -> pillCornerDp
+        ThemeCornerSlot.SEGMENTED -> segmentedCornerDp
+        ThemeCornerSlot.BENTO -> bentoCornerDp
+        ThemeCornerSlot.BOTTOM_BAR -> bottomBarCornerDp
+        ThemeCornerSlot.SHEET -> sheetCornerDp
+    }
+
+    fun withCornerDp(slot: ThemeCornerSlot, dp: Float): ThemeStudioConfig = when (slot) {
+        ThemeCornerSlot.CARD -> copy(cardCornerDp = dp)
+        ThemeCornerSlot.BUTTON -> copy(buttonCornerDp = dp)
+        ThemeCornerSlot.PILL -> copy(pillCornerDp = dp)
+        ThemeCornerSlot.SEGMENTED -> copy(segmentedCornerDp = dp)
+        ThemeCornerSlot.BENTO -> copy(bentoCornerDp = dp)
+        ThemeCornerSlot.BOTTOM_BAR -> copy(bottomBarCornerDp = dp)
+        ThemeCornerSlot.SHEET -> copy(sheetCornerDp = dp)
+    }
+}
+
+@Immutable
+data class ResolvedThemeColors(
+    val accent: Color,
+    val background: Color,
+    val bottomBar: Color,
+    val card: Color,
+    val bento: Color,
+    val pill: Color,
+    val text: Color,
+    val ringTrack: Color,
+    val border: Color
+)
+
+internal fun resolveThemeColors(dark: Boolean, config: ThemeStudioConfig): ResolvedThemeColors {
+    fun override(hex: String?): Color? = hex?.let(::parseHexColor)
+    return ResolvedThemeColors(
+        accent = override(config.accentHex) ?: if (dark) Color(0xFFFFFFFF) else Color(0xFF000000),
+        background = override(config.backgroundHex) ?: if (dark) Color(0xFF0E0E10) else Color(0xFFF0F1F3),
+        bottomBar = override(config.bottomBarHex) ?: if (dark) Color(0xFF161619) else Color(0xFFE7E8EA),
+        card = override(config.cardHex) ?: if (dark) Color(0xFF18181B) else Color(0xFFFFFFFF),
+        bento = override(config.bentoHex) ?: if (dark) Color(0xFF1E1E22) else Color(0xFFFFFFFF),
+        pill = override(config.pillHex) ?: if (dark) Color(0xFF2A2A2F) else Color(0xFFFFFFFF),
+        text = override(config.textHex) ?: if (dark) Color(0xFFF4F4F6) else Color(0xFF111113),
+        ringTrack = override(config.ringTrackHex) ?: if (dark) Color(0xFF2B2B31) else Color(0xFFDFDFE4),
+        border = override(config.borderHex) ?: if (dark) Color(0xFF2A2A30) else Color(0xFFE2E2E7)
+    )
+}
+
+private val DefaultResolvedLightColors = ResolvedThemeColors(
+    accent = Color(0xFF000000),
+    background = Color(0xFFF0F1F3),
+    bottomBar = Color(0xFFE7E8EA),
+    card = Color(0xFFFFFFFF),
+    bento = Color(0xFFFFFFFF),
+    pill = Color(0xFFFFFFFF),
+    text = Color(0xFF111113),
+    ringTrack = Color(0xFFDFDFE4),
+    border = Color(0xFFE2E2E7)
+)
+
+val LocalThemeStudioConfig = staticCompositionLocalOf { ThemeStudioConfig() }
+val LocalResolvedThemeColors = staticCompositionLocalOf { DefaultResolvedLightColors }
+
+fun parseHexColor(hex: String): Color? {
+    val cleaned = hex.trim().removePrefix("#")
+    if (cleaned.length != 6) return null
+    if (cleaned.any { it.digitToIntOrNull(16) == null }) return null
+    val rgb = cleaned.toLongOrNull(16) ?: return null
+    return Color(0xFF000000L or rgb)
+}
+
+fun Color.toHexRgb(): String = String.format(Locale.US, "#%06X", toArgb() and 0xFFFFFF)
+
+object ThemeStudioStore {
+    private const val PREFS_NAME = "ketone_theme_studio"
+    private const val KEY_DYNAMIC = "dynamicColorEnabled"
+    private const val KEY_LABELS = "showBottomBarLabels"
+
+    private val _config = MutableStateFlow(ThemeStudioConfig())
+    val config: StateFlow<ThemeStudioConfig> = _config
+
+    @Volatile
+    private var initialized = false
+
+    @Synchronized
+    fun init(context: Context) {
+        if (initialized) return
+        val prefs = prefs(context)
+        val defaults = ThemeStudioConfig()
+        fun readHex(slot: ThemeColorSlot): String? =
+            prefs.getString(slot.prefKey, null)?.let { parseHexColor(it)?.toHexRgb() }
+        fun readBorder(slot: ThemeBorderSlot): Float =
+            prefs.getFloat(slot.prefKey, defaults.borderDpFor(slot)).coerceIn(0f, 3f)
+        fun readCorner(slot: ThemeCornerSlot): Float =
+            prefs.getFloat(slot.prefKey, defaults.cornerDpFor(slot)).coerceIn(0f, 32f)
+        _config.value = ThemeStudioConfig(
+            dynamicColorEnabled = prefs.getBoolean(KEY_DYNAMIC, false),
+            showBottomBarLabels = prefs.getBoolean(KEY_LABELS, false),
+            accentHex = readHex(ThemeColorSlot.ACCENT),
+            backgroundHex = readHex(ThemeColorSlot.BACKGROUND),
+            bottomBarHex = readHex(ThemeColorSlot.BOTTOM_BAR),
+            cardHex = readHex(ThemeColorSlot.CARD),
+            bentoHex = readHex(ThemeColorSlot.BENTO),
+            pillHex = readHex(ThemeColorSlot.PILL),
+            textHex = readHex(ThemeColorSlot.TEXT),
+            ringTrackHex = readHex(ThemeColorSlot.RING_TRACK),
+            borderHex = readHex(ThemeColorSlot.BORDER),
+            cardBorderDp = readBorder(ThemeBorderSlot.CARD),
+            buttonBorderDp = readBorder(ThemeBorderSlot.BUTTON),
+            pillBorderDp = readBorder(ThemeBorderSlot.PILL),
+            segmentedBorderDp = readBorder(ThemeBorderSlot.SEGMENTED),
+            bentoBorderDp = readBorder(ThemeBorderSlot.BENTO),
+            bottomBarBorderDp = readBorder(ThemeBorderSlot.BOTTOM_BAR),
+            cardCornerDp = readCorner(ThemeCornerSlot.CARD),
+            buttonCornerDp = readCorner(ThemeCornerSlot.BUTTON),
+            pillCornerDp = readCorner(ThemeCornerSlot.PILL),
+            segmentedCornerDp = readCorner(ThemeCornerSlot.SEGMENTED),
+            bentoCornerDp = readCorner(ThemeCornerSlot.BENTO),
+            bottomBarCornerDp = readCorner(ThemeCornerSlot.BOTTOM_BAR),
+            sheetCornerDp = readCorner(ThemeCornerSlot.SHEET)
+        )
+        initialized = true
+    }
+
+    fun setDynamicColor(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_DYNAMIC, enabled).apply()
+        _config.value = _config.value.copy(dynamicColorEnabled = enabled)
+    }
+
+    fun setShowBottomBarLabels(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_LABELS, enabled).apply()
+        _config.value = _config.value.copy(showBottomBarLabels = enabled)
+    }
+
+    fun updateColorSlot(context: Context, slot: ThemeColorSlot, hex: String?) {
+        val prefs = prefs(context)
+        if (hex == null) {
+            prefs.edit().remove(slot.prefKey).apply()
+            _config.value = _config.value.withColorSlot(slot, null)
+            return
+        }
+        val parsed = parseHexColor(hex) ?: return
+        val normalized = parsed.toHexRgb()
+        prefs.edit().putString(slot.prefKey, normalized).apply()
+        _config.value = _config.value.withColorSlot(slot, normalized)
+    }
+
+    fun updateBorderDp(context: Context, slot: ThemeBorderSlot, dp: Float) {
+        val clamped = dp.coerceIn(0f, 3f)
+        prefs(context).edit().putFloat(slot.prefKey, clamped).apply()
+        _config.value = _config.value.withBorderDp(slot, clamped)
+    }
+
+    fun updateCornerDp(context: Context, slot: ThemeCornerSlot, dp: Float) {
+        val clamped = dp.coerceIn(0f, 32f)
+        prefs(context).edit().putFloat(slot.prefKey, clamped).apply()
+        _config.value = _config.value.withCornerDp(slot, clamped)
+    }
+
+    fun resetStudio(context: Context) {
+        val defaults = ThemeStudioConfig()
+        val prefs = prefs(context)
+        val editor = prefs.edit()
+        ThemeColorSlot.entries.forEach { editor.remove(it.prefKey) }
+        ThemeBorderSlot.entries.forEach { editor.putFloat(it.prefKey, defaults.borderDpFor(it)) }
+        ThemeCornerSlot.entries.forEach { editor.putFloat(it.prefKey, defaults.cornerDpFor(it)) }
+        editor.apply()
+        val current = _config.value
+        _config.value = current
+            .withColorSlot(ThemeColorSlot.ACCENT, null)
+            .withColorSlot(ThemeColorSlot.BACKGROUND, null)
+            .withColorSlot(ThemeColorSlot.BOTTOM_BAR, null)
+            .withColorSlot(ThemeColorSlot.CARD, null)
+            .withColorSlot(ThemeColorSlot.BENTO, null)
+            .withColorSlot(ThemeColorSlot.PILL, null)
+            .withColorSlot(ThemeColorSlot.TEXT, null)
+            .withColorSlot(ThemeColorSlot.RING_TRACK, null)
+            .withColorSlot(ThemeColorSlot.BORDER, null)
+            .withBorderDp(ThemeBorderSlot.CARD, defaults.cardBorderDp)
+            .withBorderDp(ThemeBorderSlot.BUTTON, defaults.buttonBorderDp)
+            .withBorderDp(ThemeBorderSlot.PILL, defaults.pillBorderDp)
+            .withBorderDp(ThemeBorderSlot.SEGMENTED, defaults.segmentedBorderDp)
+            .withBorderDp(ThemeBorderSlot.BENTO, defaults.bentoBorderDp)
+            .withBorderDp(ThemeBorderSlot.BOTTOM_BAR, defaults.bottomBarBorderDp)
+            .withCornerDp(ThemeCornerSlot.CARD, defaults.cardCornerDp)
+            .withCornerDp(ThemeCornerSlot.BUTTON, defaults.buttonCornerDp)
+            .withCornerDp(ThemeCornerSlot.PILL, defaults.pillCornerDp)
+            .withCornerDp(ThemeCornerSlot.SEGMENTED, defaults.segmentedCornerDp)
+            .withCornerDp(ThemeCornerSlot.BENTO, defaults.bentoCornerDp)
+            .withCornerDp(ThemeCornerSlot.BOTTOM_BAR, defaults.bottomBarCornerDp)
+            .withCornerDp(ThemeCornerSlot.SHEET, defaults.sheetCornerDp)
+    }
+
+    fun snapshotDynamicIntoStudio(context: Context, live: ResolvedThemeColors) {
+        val current = _config.value
+        if (!current.dynamicColorEnabled) return
+        val updated = current.copy(
+            dynamicColorEnabled = false,
+            accentHex = live.accent.toHexRgb(),
+            backgroundHex = live.background.toHexRgb(),
+            bottomBarHex = live.bottomBar.toHexRgb(),
+            cardHex = live.card.toHexRgb(),
+            bentoHex = live.bento.toHexRgb(),
+            pillHex = live.pill.toHexRgb(),
+            textHex = live.text.toHexRgb(),
+            ringTrackHex = live.ringTrack.toHexRgb(),
+            borderHex = live.border.toHexRgb()
+        )
+        val editor = prefs(context).edit()
+        editor.putBoolean(KEY_DYNAMIC, false)
+        editor.putString(ThemeColorSlot.ACCENT.prefKey, updated.accentHex)
+        editor.putString(ThemeColorSlot.BACKGROUND.prefKey, updated.backgroundHex)
+        editor.putString(ThemeColorSlot.BOTTOM_BAR.prefKey, updated.bottomBarHex)
+        editor.putString(ThemeColorSlot.CARD.prefKey, updated.cardHex)
+        editor.putString(ThemeColorSlot.BENTO.prefKey, updated.bentoHex)
+        editor.putString(ThemeColorSlot.PILL.prefKey, updated.pillHex)
+        editor.putString(ThemeColorSlot.TEXT.prefKey, updated.textHex)
+        editor.putString(ThemeColorSlot.RING_TRACK.prefKey, updated.ringTrackHex)
+        editor.putString(ThemeColorSlot.BORDER.prefKey, updated.borderHex)
+        editor.apply()
+        _config.value = updated
+    }
+
+    private fun prefs(context: Context) =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+}

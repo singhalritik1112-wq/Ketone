@@ -1,7 +1,10 @@
 package com.fastingtracker.presentation.settings
 
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,17 +20,22 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -43,7 +51,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -52,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
@@ -67,9 +75,15 @@ import com.fastingtracker.R
 import com.fastingtracker.domain.model.AppTheme
 import com.fastingtracker.domain.model.NotificationType
 import com.fastingtracker.domain.util.EatingWindowReminderCalculator
-import com.fastingtracker.ui.theme.ColorSlot
-import com.fastingtracker.ui.theme.CustomColorPaletteStore
+import com.fastingtracker.ui.theme.AppFloatingBarClearance
 import com.fastingtracker.ui.theme.LocalFastingColors
+import com.fastingtracker.ui.theme.LocalResolvedThemeColors
+import com.fastingtracker.ui.theme.LocalThemeStudioConfig
+import com.fastingtracker.ui.theme.ResolvedThemeColors
+import com.fastingtracker.ui.theme.ThemeBorderSlot
+import com.fastingtracker.ui.theme.ThemeColorSlot
+import com.fastingtracker.ui.theme.ThemeCornerSlot
+import com.fastingtracker.ui.theme.ThemeStudioStore
 import com.fastingtracker.ui.theme.parseHexColor
 import com.fastingtracker.ui.theme.toHexRgb
 import java.time.LocalDate
@@ -86,8 +100,10 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val fastingColors = LocalFastingColors.current
-    val customPalette by CustomColorPaletteStore.palette.collectAsState()
-    var colorPickerSlot by remember { mutableStateOf<ColorSlot?>(null) }
+    val studio = LocalThemeStudioConfig.current
+    val resolvedColors = LocalResolvedThemeColors.current
+    var colorPickerSlot by remember { mutableStateOf<ThemeColorSlot?>(null) }
+    var themeStudioExpanded by remember { mutableStateOf(false) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -112,7 +128,7 @@ fun SettingsScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets.statusBars,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         if (uiState.isLoading) {
@@ -128,8 +144,14 @@ fun SettingsScreen(
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(padding),
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+                    .padding(padding)
+                    .navigationBarsPadding(),
+                contentPadding = PaddingValues(
+                    start = 20.dp,
+                    end = 20.dp,
+                    top = 16.dp,
+                    bottom = AppFloatingBarClearance + 16.dp
+                ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 // Appearance Section
@@ -140,12 +162,23 @@ fun SettingsScreen(
                             AppTheme.LIGHT to R.string.theme_light,
                             AppTheme.DARK to R.string.theme_dark
                         )
+                        val segmentedShape = RoundedCornerShape(studio.segmentedCornerDp.dp)
+                        val segmentedBorder = if (studio.segmentedBorderDp > 0f) {
+                            BorderStroke(studio.segmentedBorderDp.dp, resolvedColors.border)
+                        } else {
+                            BorderStroke(0.dp, Color.Transparent)
+                        }
                         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                             themes.forEachIndexed { index, (theme, labelRes) ->
                                 SegmentedButton(
                                     selected = uiState.theme == theme,
                                     onClick = { viewModel.onThemeChange(theme) },
-                                    shape = SegmentedButtonDefaults.itemShape(index = index, count = themes.size),
+                                    shape = SegmentedButtonDefaults.itemShape(
+                                        index = index,
+                                        count = themes.size,
+                                        baseShape = segmentedShape
+                                    ),
+                                    border = segmentedBorder,
                                     colors = SegmentedButtonDefaults.colors(
                                         activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                         activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -156,75 +189,177 @@ fun SettingsScreen(
                             }
                         }
 
-                        Spacer(modifier = Modifier.height(16.dp))
-                        HorizontalDivider(color = fastingColors.cardBorder)
-                        Spacer(modifier = Modifier.height(10.dp))
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            Spacer(modifier = Modifier.height(10.dp))
+                            ToggleRow(
+                                title = stringResource(R.string.dynamic_color_title),
+                                description = null,
+                                checked = studio.dynamicColorEnabled,
+                                onCheckedChange = { enabled ->
+                                    ThemeStudioStore.setDynamicColor(context, enabled)
+                                    if (enabled) themeStudioExpanded = false
+                                }
+                            )
+                        }
 
+                        Spacer(modifier = Modifier.height(6.dp))
+                        ToggleRow(
+                            title = stringResource(R.string.bottom_bar_labels_title),
+                            description = null,
+                            checked = studio.showBottomBarLabels,
+                            onCheckedChange = { enabled ->
+                                ThemeStudioStore.setShowBottomBarLabels(context, enabled)
+                            }
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        HorizontalDivider(color = resolvedColors.border)
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        val arrowRotation by animateFloatAsState(
+                            targetValue = if (themeStudioExpanded) 180f else 0f,
+                            label = "theme_studio_arrow"
+                        )
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    val expanding = !themeStudioExpanded
+                                    if (expanding && studio.dynamicColorEnabled) {
+                                        ThemeStudioStore.snapshotDynamicIntoStudio(context, resolvedColors)
+                                    }
+                                    themeStudioExpanded = expanding
+                                }
+                                .padding(vertical = 10.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = stringResource(R.string.settings_colors),
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                fontWeight = FontWeight.SemiBold
+                                text = stringResource(R.string.theme_studio_title),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
-                            if (customPalette.hasOverrides) {
-                                TextButton(onClick = { CustomColorPaletteStore.resetAll(context) }) {
+                            Icon(
+                                imageVector = Icons.Rounded.KeyboardArrowDown,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .rotate(arrowRotation),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        AnimatedVisibility(visible = themeStudioExpanded) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = stringResource(R.string.theme_studio_colors),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                ThemeColorSlot.entries.forEachIndexed { index, slot ->
+                                    val slotColor = themeSlotColor(slot, resolvedColors)
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .clickable { colorPickerSlot = slot }
+                                            .padding(vertical = 10.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = stringResource(themeColorSlotLabelRes(slot)),
+                                            style = MaterialTheme.typography.bodyMedium
+                                        )
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Text(
+                                                text = slotColor.toHexRgb(),
+                                                style = MaterialTheme.typography.labelMedium.copy(
+                                                    fontFeatureSettings = "tnum"
+                                                ),
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(24.dp)
+                                                    .clip(CircleShape)
+                                                    .background(slotColor)
+                                                    .border(1.dp, resolvedColors.border, CircleShape)
+                                            )
+                                        }
+                                    }
+                                    if (index < ThemeColorSlot.entries.lastIndex) {
+                                        HorizontalDivider(color = resolvedColors.border.copy(alpha = 0.6f))
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+                                HorizontalDivider(color = resolvedColors.border)
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
+                                    text = stringResource(R.string.theme_studio_borders),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                ThemeBorderSlot.entries.forEach { slot ->
+                                    val value = studio.borderDpFor(slot)
+                                    StudioSliderRow(
+                                        label = stringResource(themeBorderSlotLabelRes(slot)),
+                                        value = value,
+                                        range = 0f..3f,
+                                        valueText = String.format(Locale.US, "%.1f dp", value),
+                                        onValueChange = { newValue ->
+                                            ThemeStudioStore.updateBorderDp(context, slot, newValue)
+                                        }
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(8.dp))
+                                HorizontalDivider(color = resolvedColors.border)
+                                Spacer(modifier = Modifier.height(8.dp))
+
+                                Text(
+                                    text = stringResource(R.string.theme_studio_corners),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                ThemeCornerSlot.entries.forEach { slot ->
+                                    val value = studio.cornerDpFor(slot)
+                                    StudioSliderRow(
+                                        label = stringResource(themeCornerSlotLabelRes(slot)),
+                                        value = value,
+                                        range = 0f..32f,
+                                        valueText = String.format(Locale.US, "%.0f dp", value),
+                                        onValueChange = { newValue ->
+                                            ThemeStudioStore.updateCornerDp(context, slot, newValue)
+                                        }
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.height(4.dp))
+                                HorizontalDivider(color = resolvedColors.border)
+                                TextButton(
+                                    onClick = { ThemeStudioStore.resetStudio(context) },
+                                    modifier = Modifier.align(Alignment.End)
+                                ) {
                                     Text(
-                                        text = stringResource(R.string.settings_reset_colors),
+                                        text = stringResource(R.string.theme_studio_reset),
                                         style = MaterialTheme.typography.labelMedium
                                     )
                                 }
-                            }
-                        }
-
-                        val colorSlots = listOf(
-                            ColorSlot.PRIMARY to R.string.color_slot_primary,
-                            ColorSlot.SECONDARY to R.string.color_slot_secondary,
-                            ColorSlot.BACKGROUND to R.string.color_slot_background,
-                            ColorSlot.BOTTOM_BAR to R.string.color_slot_bottom_bar,
-                            ColorSlot.CARD to R.string.color_slot_cards
-                        )
-                        colorSlots.forEachIndexed { index, (slot, labelRes) ->
-                            val slotColor = slotEffectiveColor(slot)
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { colorPickerSlot = slot }
-                                    .padding(vertical = 10.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = stringResource(labelRes),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Text(
-                                        text = slotColor.toHexRgb(),
-                                        style = MaterialTheme.typography.labelMedium.copy(
-                                            fontFeatureSettings = "tnum"
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .size(24.dp)
-                                            .clip(CircleShape)
-                                            .background(slotColor)
-                                            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                                    )
-                                }
-                            }
-                            if (index < colorSlots.lastIndex) {
-                                HorizontalDivider(color = fastingColors.cardBorder)
                             }
                         }
                     }
@@ -291,12 +426,13 @@ fun SettingsScreen(
                                         modifier = Modifier
                                             .weight(1f)
                                             .heightIn(min = 34.dp),
-                                        shape = RoundedCornerShape(10.dp),
-                                        color = if (isSelected) fastingColors.eatSoftBg else MaterialTheme.colorScheme.surfaceContainer,
-                                        border = BorderStroke(
-                                            width = 1.dp,
-                                            color = if (isSelected) fastingColors.eatGradientStart else fastingColors.cardBorder
-                                        ),
+                                        shape = RoundedCornerShape(studio.pillCornerDp.dp),
+                                        color = if (isSelected) fastingColors.eatSoftBg else resolvedColors.pill,
+                                        border = if (studio.pillBorderDp > 0f) {
+                                            BorderStroke(studio.pillBorderDp.dp, resolvedColors.border)
+                                        } else {
+                                            BorderStroke(0.dp, Color.Transparent)
+                                        },
                                         onClick = { viewModel.onEatingWindowReminderLeadMinutesChange(minutes) }
                                     ) {
                                         Box(
@@ -327,6 +463,12 @@ fun SettingsScreen(
                 // Data Backup (SAF JSON)
                 item {
                     SettingsCard(title = stringResource(R.string.settings_data)) {
+                        val dataSegmentedShape = RoundedCornerShape(studio.segmentedCornerDp.dp)
+                        val dataSegmentedBorder = if (studio.segmentedBorderDp > 0f) {
+                            BorderStroke(studio.segmentedBorderDp.dp, resolvedColors.border)
+                        } else {
+                            BorderStroke(0.dp, Color.Transparent)
+                        }
                         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                             SegmentedButton(
                                 selected = false,
@@ -334,7 +476,12 @@ fun SettingsScreen(
                                     val stamp = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)
                                     exportLauncher.launch("fasting_backup_$stamp.json")
                                 },
-                                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index = 0,
+                                    count = 2,
+                                    baseShape = dataSegmentedShape
+                                ),
+                                border = dataSegmentedBorder,
                                 colors = SegmentedButtonDefaults.colors(
                                     activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                     activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -356,7 +503,12 @@ fun SettingsScreen(
                             SegmentedButton(
                                 selected = false,
                                 onClick = { importLauncher.launch(arrayOf("application/json", "text/plain")) },
-                                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                                shape = SegmentedButtonDefaults.itemShape(
+                                    index = 1,
+                                    count = 2,
+                                    baseShape = dataSegmentedShape
+                                ),
+                                border = dataSegmentedBorder,
                                 colors = SegmentedButtonDefaults.colors(
                                     activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                     activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -385,36 +537,96 @@ fun SettingsScreen(
 
     colorPickerSlot?.let { slot ->
         ColorPickerDialog(
-            slotLabel = stringResource(colorSlotLabelRes(slot)),
-            initialHex = slotEffectiveColor(slot).toHexRgb(),
+            slotLabel = stringResource(themeColorSlotLabelRes(slot)),
+            initialHex = themeSlotColor(slot, resolvedColors).toHexRgb(),
             onDismiss = { colorPickerSlot = null },
             onReset = {
-                CustomColorPaletteStore.updateSlot(context, slot, null)
+                ThemeStudioStore.updateColorSlot(context, slot, null)
                 colorPickerSlot = null
             },
             onApply = { hex ->
-                CustomColorPaletteStore.updateSlot(context, slot, hex)
+                ThemeStudioStore.updateColorSlot(context, slot, hex)
                 colorPickerSlot = null
             }
         )
     }
 }
 
-@Composable
-private fun slotEffectiveColor(slot: ColorSlot): Color = when (slot) {
-    ColorSlot.PRIMARY -> MaterialTheme.colorScheme.primary
-    ColorSlot.SECONDARY -> MaterialTheme.colorScheme.secondary
-    ColorSlot.BACKGROUND -> MaterialTheme.colorScheme.background
-    ColorSlot.BOTTOM_BAR -> LocalFastingColors.current.bottomBar
-    ColorSlot.CARD -> MaterialTheme.colorScheme.surfaceContainerLow
+private fun themeSlotColor(slot: ThemeColorSlot, resolved: ResolvedThemeColors): Color = when (slot) {
+    ThemeColorSlot.ACCENT -> resolved.accent
+    ThemeColorSlot.BACKGROUND -> resolved.background
+    ThemeColorSlot.BOTTOM_BAR -> resolved.bottomBar
+    ThemeColorSlot.CARD -> resolved.card
+    ThemeColorSlot.BENTO -> resolved.bento
+    ThemeColorSlot.PILL -> resolved.pill
+    ThemeColorSlot.TEXT -> resolved.text
+    ThemeColorSlot.RING_TRACK -> resolved.ringTrack
+    ThemeColorSlot.BORDER -> resolved.border
 }
 
-private fun colorSlotLabelRes(slot: ColorSlot): Int = when (slot) {
-    ColorSlot.PRIMARY -> R.string.color_slot_primary
-    ColorSlot.SECONDARY -> R.string.color_slot_secondary
-    ColorSlot.BACKGROUND -> R.string.color_slot_background
-    ColorSlot.BOTTOM_BAR -> R.string.color_slot_bottom_bar
-    ColorSlot.CARD -> R.string.color_slot_cards
+private fun themeColorSlotLabelRes(slot: ThemeColorSlot): Int = when (slot) {
+    ThemeColorSlot.ACCENT -> R.string.studio_label_accent
+    ThemeColorSlot.BACKGROUND -> R.string.studio_label_background
+    ThemeColorSlot.BOTTOM_BAR -> R.string.studio_label_bottom_bar
+    ThemeColorSlot.CARD -> R.string.studio_label_cards
+    ThemeColorSlot.BENTO -> R.string.studio_label_bento
+    ThemeColorSlot.PILL -> R.string.studio_label_pills
+    ThemeColorSlot.TEXT -> R.string.studio_label_text
+    ThemeColorSlot.RING_TRACK -> R.string.studio_label_ring_track
+    ThemeColorSlot.BORDER -> R.string.studio_label_borders
+}
+
+private fun themeBorderSlotLabelRes(slot: ThemeBorderSlot): Int = when (slot) {
+    ThemeBorderSlot.CARD -> R.string.studio_label_cards
+    ThemeBorderSlot.BUTTON -> R.string.studio_label_buttons
+    ThemeBorderSlot.PILL -> R.string.studio_label_pills
+    ThemeBorderSlot.SEGMENTED -> R.string.studio_label_segmented
+    ThemeBorderSlot.BENTO -> R.string.studio_label_bento
+    ThemeBorderSlot.BOTTOM_BAR -> R.string.studio_label_bottom_bar
+}
+
+private fun themeCornerSlotLabelRes(slot: ThemeCornerSlot): Int = when (slot) {
+    ThemeCornerSlot.CARD -> R.string.studio_label_cards
+    ThemeCornerSlot.BUTTON -> R.string.studio_label_buttons
+    ThemeCornerSlot.PILL -> R.string.studio_label_pills
+    ThemeCornerSlot.SEGMENTED -> R.string.studio_label_segmented
+    ThemeCornerSlot.BENTO -> R.string.studio_label_bento
+    ThemeCornerSlot.BOTTOM_BAR -> R.string.studio_label_bottom_bar
+    ThemeCornerSlot.SHEET -> R.string.studio_label_sheets
+}
+
+@Composable
+private fun StudioSliderRow(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    valueText: String,
+    onValueChange: (Float) -> Unit
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.width(108.dp)
+        )
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = range,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = valueText,
+            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(48.dp)
+        )
+    }
 }
 
 private fun rgbToHex(red: Float, green: Float, blue: Float): String = String.format(
@@ -433,6 +645,8 @@ private fun ColorPickerDialog(
     onReset: () -> Unit,
     onApply: (String) -> Unit
 ) {
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
     val initialRgb = remember(initialHex) {
         (parseHexColor(initialHex) ?: Color.Black).toArgb() and 0xFFFFFF
     }
@@ -462,7 +676,8 @@ private fun ColorPickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(studio.sheetCornerDp.dp),
+        containerColor = resolved.card,
         title = {
             Text(text = slotLabel, style = MaterialTheme.typography.titleLarge)
         },
@@ -538,7 +753,13 @@ private fun ColorPickerDialog(
         confirmButton = {
             Button(
                 onClick = { parsedInput?.let { onApply(hexInput) } },
-                enabled = parsedInput != null
+                enabled = parsedInput != null,
+                shape = RoundedCornerShape(studio.buttonCornerDp.dp),
+                border = if (studio.buttonBorderDp > 0f) {
+                    BorderStroke(studio.buttonBorderDp.dp, resolved.border)
+                } else {
+                    null
+                }
             ) {
                 Text(stringResource(R.string.color_picker_apply))
             }
@@ -591,12 +812,17 @@ private fun SettingsCard(
     title: String,
     content: @Composable () -> Unit
 ) {
-    val fastingColors = LocalFastingColors.current
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, fastingColors.cardBorder)
+        shape = RoundedCornerShape(studio.cardCornerDp.dp),
+        color = resolved.card,
+        border = if (studio.cardBorderDp > 0f) {
+            BorderStroke(studio.cardBorderDp.dp, resolved.border)
+        } else {
+            null
+        }
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Text(

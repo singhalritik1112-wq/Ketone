@@ -110,7 +110,7 @@
 
     <!-- Stats Screen -->
     <string name="stats_title">Stats</string>
-    <string name="log_past_fast">Log Fast</string>
+    <string name="log_past_fast">Log</string>
     <string name="total_fasts">Total Fasts</string>
     <string name="current_streak">Streak</string>
     <string name="longest_fast">Longest</string>
@@ -164,21 +164,32 @@
     <!-- Settings Screen -->
     <string name="settings_title">Settings</string>
     <string name="settings_appearance">Appearance</string>
-    <string name="settings_colors">Colors</string>
-    <string name="settings_reset_colors">Reset colors</string>
-    <string name="color_slot_primary">Primary</string>
-    <string name="color_slot_secondary">Secondary</string>
-    <string name="color_slot_background">Background</string>
-    <string name="color_slot_bottom_bar">Bottom bar</string>
-    <string name="color_slot_cards">Cards</string>
     <string name="color_hex_label">Hex color</string>
     <string name="color_picker_apply">Apply</string>
     <string name="color_picker_reset">Reset</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="dynamic_color_title">Dynamic Color</string>
+    <string name="dynamic_color_title">Dynamic color</string>
     <string name="dynamic_color_desc">Match system wallpaper colors (off preserves Organic Minimal palette)</string>
+    <string name="bottom_bar_labels_title">Bottom bar labels</string>
+    <string name="theme_studio_title">Theme Studio</string>
+    <string name="theme_studio_colors">Colors</string>
+    <string name="theme_studio_borders">Borders</string>
+    <string name="theme_studio_corners">Corners</string>
+    <string name="theme_studio_reset">Reset Theme Studio</string>
+    <string name="studio_label_accent">Accent</string>
+    <string name="studio_label_background">Background</string>
+    <string name="studio_label_bottom_bar">Bottom bar</string>
+    <string name="studio_label_cards">Cards</string>
+    <string name="studio_label_bento">Bento menu</string>
+    <string name="studio_label_pills">Pills</string>
+    <string name="studio_label_text">Text</string>
+    <string name="studio_label_ring_track">Ring track</string>
+    <string name="studio_label_borders">Borders</string>
+    <string name="studio_label_buttons">Buttons</string>
+    <string name="studio_label_segmented">Segmented pills</string>
+    <string name="studio_label_sheets">Sheets &amp; dialogs</string>
     <string name="settings_language">Language</string>
     <string name="lang_system">System Default</string>
     <string name="lang_english">English</string>

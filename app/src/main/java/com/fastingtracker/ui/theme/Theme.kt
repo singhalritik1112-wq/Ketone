@@ -1,9 +1,12 @@
 package com.fastingtracker.ui.theme
 
 import android.app.Activity
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -11,6 +14,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.fastingtracker.domain.model.AppTheme
@@ -84,97 +88,127 @@ private fun contrastingOn(color: Color): Color =
 
 @Composable
 fun FastingTrackerTheme(
-    appTheme: AppTheme = AppTheme.SYSTEM,
-    customPalette: CustomColorPalette = CustomColorPalette(),
+    theme: AppTheme = AppTheme.SYSTEM,
+    studioConfig: ThemeStudioConfig = ThemeStudioConfig(),
     content: @Composable () -> Unit
 ) {
-    val darkTheme = when (appTheme) {
+    val darkTheme = when (theme) {
         AppTheme.DARK -> true
         AppTheme.LIGHT -> false
         AppTheme.SYSTEM -> isSystemInDarkTheme()
     }
 
-    // Dynamic Color is intentionally disabled so the built-in palette is always used.
+    val context = LocalContext.current
+    val dynamicScheme = if (
+        studioConfig.dynamicColorEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    ) {
+        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else {
+        null
+    }
+
     val baseScheme = if (darkTheme) NeutralDarkColorScheme else NeutralLightColorScheme
     val baseExtended = if (darkTheme) DarkFastingColors else LightFastingColors
 
-    val palettePrimary = customPalette.primaryHex?.let(::parseHexColor)
-    val paletteSecondary = customPalette.secondaryHex?.let(::parseHexColor)
-    val paletteBackground = customPalette.backgroundHex?.let(::parseHexColor)
-    val paletteBottomBar = customPalette.bottomBarHex?.let(::parseHexColor)
-    val paletteCard = customPalette.cardHex?.let(::parseHexColor)
-
-    val activePrimary = palettePrimary ?: baseScheme.primary
-    val activeSecondary = paletteSecondary ?: baseScheme.secondary
-    val activeBackground = paletteBackground ?: baseScheme.background
-    val activeOnBackground =
-        if (paletteBackground != null) contrastingOn(activeBackground) else baseScheme.onBackground
-    val activeCard = paletteCard ?: baseScheme.surfaceContainerLow
-
-    val activePrimaryContainer = if (palettePrimary != null) {
-        if (darkTheme) lerp(activeBackground, activePrimary, 0.22f)
-        else lerp(Color.White, activePrimary, 0.14f)
+    val resolved = if (dynamicScheme != null) {
+        ResolvedThemeColors(
+            accent = dynamicScheme.primary,
+            background = dynamicScheme.background,
+            bottomBar = dynamicScheme.surfaceContainer,
+            card = dynamicScheme.surfaceContainerLow,
+            bento = dynamicScheme.surfaceContainerLow,
+            pill = dynamicScheme.surfaceContainerHigh,
+            text = dynamicScheme.onBackground,
+            ringTrack = dynamicScheme.surfaceVariant,
+            border = dynamicScheme.outlineVariant
+        )
     } else {
-        baseScheme.primaryContainer
+        resolveThemeColors(darkTheme, studioConfig)
     }
-    val activeOnPrimaryContainer =
-        if (palettePrimary != null) contrastingOn(activePrimaryContainer) else baseScheme.onPrimaryContainer
 
-    val activeSecondaryContainer = if (paletteSecondary != null) {
-        if (darkTheme) lerp(activeBackground, activeSecondary, 0.22f)
-        else lerp(Color.White, activeSecondary, 0.14f)
+    val colorScheme = if (dynamicScheme != null) {
+        dynamicScheme
     } else {
-        baseScheme.secondaryContainer
-    }
-    val activeOnSecondaryContainer =
-        if (paletteSecondary != null) contrastingOn(activeSecondaryContainer) else baseScheme.onSecondaryContainer
-
-    val colorScheme = baseScheme.copy(
-        primary = activePrimary,
-        onPrimary = if (palettePrimary != null) contrastingOn(activePrimary) else baseScheme.onPrimary,
-        primaryContainer = activePrimaryContainer,
-        onPrimaryContainer = activeOnPrimaryContainer,
-        secondary = activeSecondary,
-        onSecondary = if (paletteSecondary != null) contrastingOn(activeSecondary) else baseScheme.onSecondary,
-        secondaryContainer = activeSecondaryContainer,
-        onSecondaryContainer = activeOnSecondaryContainer,
-        background = activeBackground,
-        onBackground = activeOnBackground,
-        surface = activeBackground,
-        onSurface = activeOnBackground,
-        onSurfaceVariant = if (paletteBackground != null) {
-            lerp(activeOnBackground, activeBackground, 0.35f)
+        val accent = resolved.accent
+        val contrast = contrastingOn(accent)
+        val primaryContainer = if (darkTheme) {
+            lerp(resolved.background, accent, 0.22f)
         } else {
-            baseScheme.onSurfaceVariant
-        },
-        surfaceContainerLowest = activeCard,
-        surfaceContainerLow = activeCard
-    )
+            lerp(Color.White, accent, 0.14f)
+        }
+        val onPrimaryContainer = contrastingOn(primaryContainer)
+        val secondary = lerp(resolved.text, resolved.background, 0.25f)
+        val tertiary = lerp(resolved.text, resolved.background, 0.45f)
+        baseScheme.copy(
+            primary = accent,
+            onPrimary = contrast,
+            primaryContainer = primaryContainer,
+            onPrimaryContainer = onPrimaryContainer,
+            secondary = secondary,
+            onSecondary = contrastingOn(secondary),
+            secondaryContainer = primaryContainer,
+            onSecondaryContainer = onPrimaryContainer,
+            tertiary = tertiary,
+            onTertiary = contrastingOn(tertiary),
+            tertiaryContainer = primaryContainer,
+            onTertiaryContainer = onPrimaryContainer,
+            background = resolved.background,
+            onBackground = resolved.text,
+            surface = resolved.background,
+            onSurface = resolved.text,
+            surfaceVariant = resolved.pill,
+            onSurfaceVariant = resolved.text.copy(alpha = 0.62f),
+            surfaceContainerLowest = resolved.card,
+            surfaceContainerLow = resolved.card,
+            surfaceContainer = resolved.bento,
+            surfaceContainerHigh = resolved.pill,
+            surfaceContainerHighest = resolved.pill,
+            outline = resolved.border,
+            outlineVariant = resolved.border
+        )
+    }
 
-    val fastGradientEnd = lerp(
-        activePrimary,
-        contrastingOn(activePrimary),
-        if (darkTheme) 0.28f else 0.23f
-    )
-    val eatGradientEnd = lerp(
-        activeSecondary,
-        contrastingOn(activeSecondary),
-        if (darkTheme) 0.35f else 0.30f
-    )
-    val softBgAlpha = if (darkTheme) 0.16f else 0.10f
-    val heatmapBase = baseExtended.heatmap0
-    val extendedColors = baseExtended.copy(
-        bottomBar = paletteBottomBar ?: baseExtended.bottomBar,
-        fastGradientStart = if (palettePrimary != null) activePrimary else baseExtended.fastGradientStart,
-        fastGradientEnd = if (palettePrimary != null) fastGradientEnd else baseExtended.fastGradientEnd,
-        fastSoftBg = if (palettePrimary != null) activePrimary.copy(alpha = softBgAlpha) else baseExtended.fastSoftBg,
-        eatGradientStart = if (paletteSecondary != null) activeSecondary else baseExtended.eatGradientStart,
-        eatGradientEnd = if (paletteSecondary != null) eatGradientEnd else baseExtended.eatGradientEnd,
-        eatSoftBg = if (paletteSecondary != null) activeSecondary.copy(alpha = softBgAlpha) else baseExtended.eatSoftBg,
-        heatmap1 = if (palettePrimary != null) lerp(heatmapBase, activePrimary, 0.30f) else baseExtended.heatmap1,
-        heatmap2 = if (palettePrimary != null) lerp(heatmapBase, activePrimary, 0.62f) else baseExtended.heatmap2,
-        heatmap3 = if (palettePrimary != null) activePrimary else baseExtended.heatmap3
-    )
+    val extendedColors = if (dynamicScheme != null) {
+        val heatBase = dynamicScheme.surfaceContainerHighest
+        FastingExtendedColors(
+            fastGradientStart = dynamicScheme.primary,
+            fastGradientEnd = dynamicScheme.tertiary,
+            fastSoftBg = dynamicScheme.primary.copy(alpha = 0.12f),
+            eatGradientStart = dynamicScheme.secondary,
+            eatGradientEnd = dynamicScheme.tertiary,
+            eatSoftBg = dynamicScheme.secondary.copy(alpha = 0.12f),
+            ringTrack = dynamicScheme.surfaceVariant,
+            cardBorder = dynamicScheme.outlineVariant,
+            heatmap0 = heatBase,
+            heatmap1 = lerp(heatBase, dynamicScheme.primary, 0.30f),
+            heatmap2 = lerp(heatBase, dynamicScheme.primary, 0.62f),
+            heatmap3 = dynamicScheme.primary,
+            bottomBar = dynamicScheme.surfaceContainer,
+            bentoSurface = dynamicScheme.surfaceContainerLow,
+            pillSurface = dynamicScheme.surfaceContainerHigh
+        )
+    } else {
+        val accent = resolved.accent
+        val contrast = contrastingOn(accent)
+        val heatBase = baseExtended.heatmap0
+        baseExtended.copy(
+            fastGradientStart = accent,
+            fastGradientEnd = lerp(accent, contrast, if (darkTheme) 0.28f else 0.23f),
+            fastSoftBg = accent.copy(alpha = if (darkTheme) 0.16f else 0.10f),
+            eatGradientStart = lerp(accent, contrast, if (darkTheme) 0.18f else 0.14f),
+            eatGradientEnd = lerp(accent, contrast, if (darkTheme) 0.42f else 0.38f),
+            eatSoftBg = accent.copy(alpha = if (darkTheme) 0.14f else 0.08f),
+            ringTrack = resolved.ringTrack,
+            cardBorder = resolved.border,
+            heatmap0 = heatBase,
+            heatmap1 = lerp(heatBase, accent, 0.30f),
+            heatmap2 = lerp(heatBase, accent, 0.62f),
+            heatmap3 = accent,
+            bottomBar = resolved.bottomBar,
+            bentoSurface = resolved.bento,
+            pillSurface = resolved.pill
+        )
+    }
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -186,7 +220,11 @@ fun FastingTrackerTheme(
         }
     }
 
-    CompositionLocalProvider(LocalFastingColors provides extendedColors) {
+    CompositionLocalProvider(
+        LocalFastingColors provides extendedColors,
+        LocalThemeStudioConfig provides studioConfig,
+        LocalResolvedThemeColors provides resolved
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,

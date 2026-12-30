@@ -24,9 +24,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -45,6 +47,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -97,7 +100,11 @@ import com.fastingtracker.presentation.components.DateTimePickerFlow
 import com.fastingtracker.presentation.components.FastingVisuals
 import com.fastingtracker.presentation.share.ShareCardPeekDialog
 import com.fastingtracker.presentation.share.ShareCardPreviewSheet
+import com.fastingtracker.ui.theme.AppFloatingBarClearance
+import com.fastingtracker.ui.theme.AppPrimaryBarHeight
 import com.fastingtracker.ui.theme.LocalFastingColors
+import com.fastingtracker.ui.theme.LocalResolvedThemeColors
+import com.fastingtracker.ui.theme.LocalThemeStudioConfig
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -118,6 +125,8 @@ fun ProgressScreen(
     val context = LocalContext.current
     val view = LocalView.current
     val fastingColors = LocalFastingColors.current
+    val studio = LocalThemeStudioConfig.current
+    val resolvedColors = LocalResolvedThemeColors.current
 
     var editingSession by remember { mutableStateOf<FastingSession?>(null) }
     var pendingDeleteSession by remember { mutableStateOf<FastingSession?>(null) }
@@ -140,7 +149,7 @@ fun ProgressScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets.statusBars,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         when {
@@ -171,8 +180,14 @@ fun ProgressScreen(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(padding),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+                        .padding(padding)
+                        .navigationBarsPadding(),
+                    contentPadding = PaddingValues(
+                        start = 20.dp,
+                        end = 20.dp,
+                        top = 16.dp,
+                        bottom = AppFloatingBarClearance + 16.dp
+                    ),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     // Header with Manual Add action aligned right
@@ -187,8 +202,13 @@ fun ProgressScreen(
                                     editorValidationError = null
                                     showAddSheet = true
                                 },
-                                shape = CircleShape,
-                                color = fastingColors.fastSoftBg
+                                shape = RoundedCornerShape(studio.pillCornerDp.dp),
+                                color = resolvedColors.pill,
+                                border = if (studio.pillBorderDp > 0f) {
+                                    BorderStroke(studio.pillBorderDp.dp, resolvedColors.border)
+                                } else {
+                                    null
+                                }
                             ) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -266,16 +286,20 @@ fun ProgressScreen(
                                             onClick = {
                                                 selectedAchievementId = if (isSelected) null else achievement.id
                                             },
-                                            shape = RoundedCornerShape(16.dp),
-                                            color = if (achievement.unlocked) fastingColors.fastSoftBg else MaterialTheme.colorScheme.surfaceContainer,
-                                            border = BorderStroke(
-                                                width = if (isSelected) 1.5.dp else 1.dp,
-                                                color = when {
-                                                    isSelected -> MaterialTheme.colorScheme.primary
-                                                    achievement.unlocked -> MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                                                    else -> fastingColors.cardBorder
-                                                }
-                                            )
+                                            shape = RoundedCornerShape(studio.pillCornerDp.dp),
+                                            color = if (achievement.unlocked) fastingColors.fastSoftBg else resolvedColors.pill,
+                                            border = when {
+                                                isSelected -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                                                achievement.unlocked -> BorderStroke(
+                                                    maxOf(studio.pillBorderDp, 0.5f).dp,
+                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                                )
+                                                studio.pillBorderDp > 0f -> BorderStroke(
+                                                    studio.pillBorderDp.dp,
+                                                    resolvedColors.border
+                                                )
+                                                else -> null
+                                            }
                                         ) {
                                             Row(
                                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
@@ -325,9 +349,13 @@ fun ProgressScreen(
 
                                         Surface(
                                             modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(16.dp),
-                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                            border = BorderStroke(1.dp, fastingColors.cardBorder)
+                                            shape = RoundedCornerShape(studio.cardCornerDp.dp),
+                                            color = resolvedColors.card,
+                                            border = if (studio.cardBorderDp > 0f) {
+                                                BorderStroke(studio.cardBorderDp.dp, resolvedColors.border)
+                                            } else {
+                                                null
+                                            }
                                         ) {
                                             Row(
                                                 modifier = Modifier.padding(14.dp),
@@ -456,9 +484,13 @@ fun ProgressScreen(
                         item {
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp),
-                                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                border = BorderStroke(1.dp, fastingColors.cardBorder)
+                                shape = RoundedCornerShape(studio.cardCornerDp.dp),
+                                color = resolvedColors.card,
+                                border = if (studio.cardBorderDp > 0f) {
+                                    BorderStroke(studio.cardBorderDp.dp, resolvedColors.border)
+                                } else {
+                                    null
+                                }
                             ) {
                                 Text(
                                     text = stringResource(R.string.no_history_yet),
@@ -565,6 +597,8 @@ fun ProgressScreen(
     pendingDeleteSession?.let { session ->
         AlertDialog(
             onDismissRequest = { pendingDeleteSession = null },
+            shape = RoundedCornerShape(studio.sheetCornerDp.dp),
+            containerColor = resolvedColors.card,
             title = { Text(stringResource(R.string.share_delete_record)) },
             text = { Text(stringResource(R.string.delete_record_confirm)) },
             confirmButton = {
@@ -592,11 +626,17 @@ private fun MetricCard(
     modifier: Modifier = Modifier
 ) {
     val fastingColors = LocalFastingColors.current
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, fastingColors.cardBorder)
+        shape = RoundedCornerShape(studio.cardCornerDp.dp),
+        color = resolved.card,
+        border = if (studio.cardBorderDp > 0f) {
+            BorderStroke(studio.cardBorderDp.dp, resolved.border)
+        } else {
+            null
+        }
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
@@ -637,6 +677,9 @@ private fun WeeklyChartCard(
     onLongPressShare: (() -> Unit)? = null
 ) {
     val fastingColors = LocalFastingColors.current
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
+    val cardShape = RoundedCornerShape(studio.cardCornerDp.dp)
     val shareActionLabel = stringResource(R.string.share_card_title)
     val zone = ZoneId.systemDefault()
     val today = LocalDate.now(zone)
@@ -654,7 +697,7 @@ private fun WeeklyChartCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(cardShape)
             .then(
                 if (onLongPressShare != null) {
                     Modifier
@@ -676,9 +719,13 @@ private fun WeeklyChartCard(
                     Modifier
                 }
             ),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, fastingColors.cardBorder)
+        shape = cardShape,
+        color = resolved.card,
+        border = if (studio.cardBorderDp > 0f) {
+            BorderStroke(studio.cardBorderDp.dp, resolved.border)
+        } else {
+            null
+        }
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -879,6 +926,9 @@ private fun MonthlyHeatmapCard(
     onLongPressShare: (ShareCardPayload.MonthlyHeatmap) -> Unit
 ) {
     val fastingColors = LocalFastingColors.current
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
+    val cardShape = RoundedCornerShape(studio.cardCornerDp.dp)
     val shareActionLabel = stringResource(R.string.share_card_title)
     val zone = ZoneId.systemDefault()
     val currentMonth = remember { YearMonth.now(zone) }
@@ -918,7 +968,7 @@ private fun MonthlyHeatmapCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(cardShape)
             .then(
                 if (longPressHandler != null) {
                     Modifier
@@ -940,9 +990,13 @@ private fun MonthlyHeatmapCard(
                     Modifier
                 }
             ),
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, fastingColors.cardBorder)
+        shape = cardShape,
+        color = resolved.card,
+        border = if (studio.cardBorderDp > 0f) {
+            BorderStroke(studio.cardBorderDp.dp, resolved.border)
+        } else {
+            null
+        }
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -1092,6 +1146,9 @@ private fun HistoryRowCard(
     onLongClick: () -> Unit
 ) {
     val fastingColors = LocalFastingColors.current
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
+    val cardShape = RoundedCornerShape(studio.cardCornerDp.dp)
     val shareActionLabel = stringResource(R.string.share_card_title)
     val zone = ZoneId.systemDefault()
     val startZdt = session.startTime.atZone(zone)
@@ -1106,7 +1163,7 @@ private fun HistoryRowCard(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(cardShape)
             .semantics {
                 customActions = listOf(
                     CustomAccessibilityAction(shareActionLabel) {
@@ -1116,9 +1173,13 @@ private fun HistoryRowCard(
                 )
             }
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, fastingColors.cardBorder)
+        shape = cardShape,
+        color = resolved.card,
+        border = if (studio.cardBorderDp > 0f) {
+            BorderStroke(studio.cardBorderDp.dp, resolved.border)
+        } else {
+            null
+        }
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -1132,8 +1193,13 @@ private fun HistoryRowCard(
                 ) {
                     Text(text = dateStr, style = MaterialTheme.typography.titleSmall)
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer
+                        shape = RoundedCornerShape(studio.pillCornerDp.dp),
+                        color = resolved.pill,
+                        border = if (studio.pillBorderDp > 0f) {
+                            BorderStroke(studio.pillBorderDp.dp, resolved.border)
+                        } else {
+                            null
+                        }
                     ) {
                         Text(
                             text = planName,
@@ -1207,7 +1273,15 @@ private fun SessionEditorSheet(
     onDismiss: () -> Unit
 ) {
     val fastingColors = LocalFastingColors.current
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val buttonShape = RoundedCornerShape(studio.buttonCornerDp.dp)
+    val buttonBorder = if (studio.buttonBorderDp > 0f) {
+        BorderStroke(studio.buttonBorderDp.dp, resolved.border)
+    } else {
+        null
+    }
     val defaultEnd = remember { Instant.now().minusSeconds(60) }
     val defaultStart = remember { defaultEnd.minusSeconds(16L * 3600) }
 
@@ -1230,7 +1304,11 @@ private fun SessionEditorSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        shape = RoundedCornerShape(
+            topStart = studio.sheetCornerDp.dp,
+            topEnd = studio.sheetCornerDp.dp
+        ),
+        containerColor = resolved.card
     ) {
         Column(
             modifier = Modifier
@@ -1264,8 +1342,13 @@ private fun SessionEditorSheet(
                 Surface(
                     onClick = { onClearError(); pickingStart = true },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer
+                    shape = RoundedCornerShape(studio.bentoCornerDp.dp),
+                    color = resolved.bento,
+                    border = if (studio.bentoBorderDp > 0f) {
+                        BorderStroke(studio.bentoBorderDp.dp, resolved.border)
+                    } else {
+                        null
+                    }
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(stringResource(R.string.start_date_time), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1279,8 +1362,13 @@ private fun SessionEditorSheet(
                 Surface(
                     onClick = { onClearError(); pickingEnd = true },
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer
+                    shape = RoundedCornerShape(studio.bentoCornerDp.dp),
+                    color = resolved.bento,
+                    border = if (studio.bentoBorderDp > 0f) {
+                        BorderStroke(studio.bentoBorderDp.dp, resolved.border)
+                    } else {
+                        null
+                    }
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
                         Text(stringResource(R.string.end_date_time), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1296,8 +1384,13 @@ private fun SessionEditorSheet(
             // Calculated Duration Banner
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                color = fastingColors.fastSoftBg
+                shape = RoundedCornerShape(studio.pillCornerDp.dp),
+                color = resolved.pill,
+                border = if (studio.pillBorderDp > 0f) {
+                    BorderStroke(studio.pillBorderDp.dp, resolved.border)
+                } else {
+                    null
+                }
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -1312,10 +1405,22 @@ private fun SessionEditorSheet(
             if (plans.isNotEmpty()) {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(plans, key = { it.id ?: 0L }) { plan ->
+                        val isSelectedPlan = plan.id == selectedPlanId
                         FilterChip(
-                            selected = plan.id == selectedPlanId,
+                            selected = isSelectedPlan,
                             onClick = { plan.id?.let { selectedPlanId = it } },
-                            label = { Text(plan.name) }
+                            label = { Text(plan.name) },
+                            shape = RoundedCornerShape(studio.pillCornerDp.dp),
+                            colors = FilterChipDefaults.filterChipColors(
+                                containerColor = resolved.pill,
+                                labelColor = MaterialTheme.colorScheme.onSurface,
+                                selectedContainerColor = fastingColors.fastSoftBg,
+                                selectedLabelColor = MaterialTheme.colorScheme.primary
+                            ),
+                            border = BorderStroke(
+                                width = if (isSelectedPlan) 1.dp else studio.pillBorderDp.dp,
+                                color = if (isSelectedPlan) MaterialTheme.colorScheme.primary else resolved.border
+                            )
                         )
                     }
                 }
@@ -1326,17 +1431,26 @@ private fun SessionEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                val moodShape = RoundedCornerShape(studio.pillCornerDp.dp)
                 FastingVisuals.MOOD_OPTIONS.forEach { moodOption ->
                     val selected = selectedMood == moodOption.value
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (selected) fastingColors.fastSoftBg else MaterialTheme.colorScheme.surfaceContainer)
+                            .clip(moodShape)
+                            .background(if (selected) fastingColors.fastSoftBg else resolved.pill)
                             .border(
-                                width = if (selected) 1.5.dp else 1.dp,
-                                color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                shape = RoundedCornerShape(12.dp)
+                                width = when {
+                                    selected -> 1.5.dp
+                                    studio.pillBorderDp > 0f -> studio.pillBorderDp.dp
+                                    else -> 0.dp
+                                },
+                                color = when {
+                                    selected -> MaterialTheme.colorScheme.primary
+                                    studio.pillBorderDp > 0f -> resolved.border
+                                    else -> Color.Transparent
+                                },
+                                shape = moodShape
                             )
                             .clickable { selectedMood = if (selected) null else moodOption.value }
                             .padding(vertical = 8.dp),
@@ -1385,8 +1499,9 @@ private fun SessionEditorSheet(
                     onClick = onDismiss,
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp),
-                    shape = RoundedCornerShape(14.dp)
+                        .height(AppPrimaryBarHeight),
+                    shape = buttonShape,
+                    border = buttonBorder
                 ) {
                     Text(stringResource(R.string.cancel))
                 }
@@ -1394,8 +1509,9 @@ private fun SessionEditorSheet(
                     onClick = { onSave(selectedPlanId, startTime, endTime, selectedMood, notes.ifBlank { null }) },
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp),
-                    shape = RoundedCornerShape(14.dp)
+                        .height(AppPrimaryBarHeight),
+                    shape = buttonShape,
+                    border = buttonBorder
                 ) {
                     Text(stringResource(R.string.save))
                 }
@@ -1420,6 +1536,8 @@ private fun SessionEditorSheet(
     if (showDeleteConfirm && onDelete != null) {
         AlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
+            shape = RoundedCornerShape(studio.sheetCornerDp.dp),
+            containerColor = resolved.card,
             text = { Text(stringResource(R.string.delete_record_confirm)) },
             confirmButton = {
                 TextButton(onClick = { showDeleteConfirm = false; onDelete() }) {

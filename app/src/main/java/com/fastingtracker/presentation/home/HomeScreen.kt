@@ -25,9 +25,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -104,7 +106,11 @@ import com.fastingtracker.presentation.components.DateTimePickerFlow
 import com.fastingtracker.presentation.components.FastingVisuals
 import com.fastingtracker.presentation.share.ShareCardPeekDialog
 import com.fastingtracker.presentation.share.ShareCardPreviewSheet
+import com.fastingtracker.ui.theme.AppFloatingBarClearance
+import com.fastingtracker.ui.theme.AppPrimaryBarHeight
 import com.fastingtracker.ui.theme.LocalFastingColors
+import com.fastingtracker.ui.theme.LocalResolvedThemeColors
+import com.fastingtracker.ui.theme.LocalThemeStudioConfig
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -126,6 +132,8 @@ fun HomeScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val view = LocalView.current
+    val studio = LocalThemeStudioConfig.current
+    val resolvedColors = LocalResolvedThemeColors.current
 
     var showPlanSheet by remember { mutableStateOf(false) }
     var showCreatePlanDialog by remember { mutableStateOf(false) }
@@ -173,7 +181,7 @@ fun HomeScreen(
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        contentWindowInsets = WindowInsets.statusBars,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
         when (val state = uiState) {
@@ -356,6 +364,8 @@ fun HomeScreen(
     pendingDeletePlan?.let { plan ->
         AlertDialog(
             onDismissRequest = { pendingDeletePlan = null },
+            shape = RoundedCornerShape(studio.sheetCornerDp.dp),
+            containerColor = resolvedColors.card,
             title = { Text(stringResource(R.string.delete_plan_title)) },
             text = { Text(stringResource(R.string.delete_plan_message, plan.name)) },
             confirmButton = {
@@ -491,6 +501,8 @@ private fun TimerScreenBody(
     onPrimaryAction: () -> Unit
 ) {
     val fastingColors = LocalFastingColors.current
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
     val animatedProgress by animateFloatAsState(
         targetValue = progressFraction,
         animationSpec = tween(durationMillis = 600),
@@ -501,6 +513,8 @@ private fun TimerScreenBody(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = 24.dp)
+            .navigationBarsPadding()
+            .padding(bottom = AppFloatingBarClearance)
     ) {
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -510,11 +524,16 @@ private fun TimerScreenBody(
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val planPillShape = RoundedCornerShape(studio.pillCornerDp.dp)
             Surface(
                 onClick = onPlanPillClick,
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, fastingColors.cardBorder)
+                shape = planPillShape,
+                color = resolved.pill,
+                border = if (studio.pillBorderDp > 0f) {
+                    BorderStroke(studio.pillBorderDp.dp, resolved.border)
+                } else {
+                    null
+                }
             ) {
                 Box(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
@@ -740,9 +759,13 @@ private fun TimerScreenBody(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 12.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    border = BorderStroke(1.dp, fastingColors.cardBorder)
+                    shape = RoundedCornerShape(studio.cardCornerDp.dp),
+                    color = resolved.card,
+                    border = if (studio.cardBorderDp > 0f) {
+                        BorderStroke(studio.cardBorderDp.dp, resolved.border)
+                    } else {
+                        null
+                    }
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
@@ -810,6 +833,12 @@ private fun TimerScreenBody(
         Spacer(modifier = Modifier.height(22.dp))
 
         // Start / Target Time Info Pair
+        val bentoShape = RoundedCornerShape(studio.bentoCornerDp.dp)
+        val bentoBorder = if (studio.bentoBorderDp > 0f) {
+            BorderStroke(studio.bentoBorderDp.dp, resolved.border)
+        } else {
+            null
+        }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -817,11 +846,11 @@ private fun TimerScreenBody(
             Surface(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(bentoShape)
                     .clickable(enabled = leftCardEditable, onClick = onLeftCardClick),
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, fastingColors.cardBorder)
+                shape = bentoShape,
+                color = resolved.bento,
+                border = bentoBorder
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(
@@ -854,9 +883,9 @@ private fun TimerScreenBody(
 
             Surface(
                 modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                border = BorderStroke(1.dp, fastingColors.cardBorder)
+                shape = bentoShape,
+                color = resolved.bento,
+                border = bentoBorder
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
@@ -877,13 +906,20 @@ private fun TimerScreenBody(
         Spacer(modifier = Modifier.height(24.dp))
 
                 // Centered Primary CTA
+                val ctaShape = RoundedCornerShape(studio.buttonCornerDp.dp)
+                val ctaBorder = if (studio.buttonBorderDp > 0f) {
+                    BorderStroke(studio.buttonBorderDp.dp, resolved.border)
+                } else {
+                    null
+                }
                 if (isFasting) {
                     Button(
                         onClick = onPrimaryAction,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp),
-                        shape = CircleShape,
+                            .height(AppPrimaryBarHeight),
+                        shape = ctaShape,
+                        border = ctaBorder,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             contentColor = MaterialTheme.colorScheme.onSurface
@@ -901,8 +937,9 @@ private fun TimerScreenBody(
                         onClick = onPrimaryAction,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(54.dp),
-                        shape = CircleShape,
+                            .height(AppPrimaryBarHeight),
+                        shape = ctaShape,
+                        border = ctaBorder,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary
@@ -928,6 +965,8 @@ private fun MetabolicTimelineSheet(
     onDismiss: () -> Unit
 ) {
     val fastingColors = LocalFastingColors.current
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val stages = FastingVisuals.ALL_METABOLIC_STAGES
     val elapsedHours = elapsedSeconds?.let { it / 3600.0 }
@@ -941,7 +980,11 @@ private fun MetabolicTimelineSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        shape = RoundedCornerShape(
+            topStart = studio.sheetCornerDp.dp,
+            topEnd = studio.sheetCornerDp.dp
+        ),
+        containerColor = resolved.card
     ) {
         Column(
             modifier = Modifier
@@ -969,7 +1012,7 @@ private fun MetabolicTimelineSheet(
                 }
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(studio.pillCornerDp.dp),
                     color = fastingColors.fastSoftBg
                 ) {
                     Text(
@@ -988,12 +1031,13 @@ private fun MetabolicTimelineSheet(
 
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    color = if (isCurrent) fastingColors.fastSoftBg else MaterialTheme.colorScheme.surfaceContainer,
-                    border = BorderStroke(
-                        width = if (isCurrent) 1.5.dp else 1.dp,
-                        color = if (isCurrent) MaterialTheme.colorScheme.primary else fastingColors.cardBorder
-                    )
+                    shape = RoundedCornerShape(studio.cardCornerDp.dp),
+                    color = if (isCurrent) fastingColors.fastSoftBg else resolved.bento,
+                    border = when {
+                        isCurrent -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+                        studio.cardBorderDp > 0f -> BorderStroke(studio.cardBorderDp.dp, resolved.border)
+                        else -> null
+                    }
                 ) {
                     Row(
                         modifier = Modifier.padding(14.dp),
@@ -1077,12 +1121,18 @@ private fun CompletionSummarySheet(
     onDismiss: () -> Unit
 ) {
     val fastingColors = LocalFastingColors.current
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        shape = RoundedCornerShape(
+            topStart = studio.sheetCornerDp.dp,
+            topEnd = studio.sheetCornerDp.dp
+        ),
+        containerColor = resolved.card
     ) {
         Column(
             modifier = Modifier
@@ -1165,15 +1215,21 @@ private fun CompletionSummarySheet(
                 color = MaterialTheme.colorScheme.primary
             )
 
+            val bentoShape = RoundedCornerShape(studio.bentoCornerDp.dp)
+            val bentoBorder = if (studio.bentoBorderDp > 0f) {
+                BorderStroke(studio.bentoBorderDp.dp, resolved.border)
+            } else {
+                null
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Surface(
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    border = BorderStroke(1.dp, fastingColors.cardBorder)
+                    shape = bentoShape,
+                    color = resolved.bento,
+                    border = bentoBorder
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
@@ -1207,9 +1263,9 @@ private fun CompletionSummarySheet(
 
                 Surface(
                     modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    border = BorderStroke(1.dp, fastingColors.cardBorder)
+                    shape = bentoShape,
+                    color = resolved.bento,
+                    border = bentoBorder
                 ) {
                     Column(
                         modifier = Modifier.padding(14.dp),
@@ -1244,8 +1300,13 @@ private fun CompletionSummarySheet(
                 onClick = onDismiss,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
-                shape = RoundedCornerShape(16.dp),
+                    .height(AppPrimaryBarHeight),
+                shape = RoundedCornerShape(studio.buttonCornerDp.dp),
+                border = if (studio.buttonBorderDp > 0f) {
+                    BorderStroke(studio.buttonBorderDp.dp, resolved.border)
+                } else {
+                    null
+                },
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.secondary,
                     contentColor = MaterialTheme.colorScheme.onSecondary
@@ -1271,6 +1332,8 @@ private fun PlanManagementSheet(
     onDeleteClick: (Plan) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val dailyPresets = plans.filter { it.isDefault && it.eatingHours != null }.sortedBy { it.fastingHours }
     val extendedPresets = plans.filter { it.isDefault && it.eatingHours == null }.sortedBy { it.fastingHours }
@@ -1279,7 +1342,11 @@ private fun PlanManagementSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        shape = RoundedCornerShape(
+            topStart = studio.sheetCornerDp.dp,
+            topEnd = studio.sheetCornerDp.dp
+        ),
+        containerColor = resolved.card
     ) {
         Column(
             modifier = Modifier
@@ -1386,15 +1453,18 @@ private fun PlanOptionCard(
     modifier: Modifier = Modifier
 ) {
     val fastingColors = LocalFastingColors.current
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
     Surface(
         onClick = onSelect,
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = if (isSelected) fastingColors.fastSoftBg else MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(
-            width = if (isSelected) 1.5.dp else 1.dp,
-            color = if (isSelected) MaterialTheme.colorScheme.primary else fastingColors.cardBorder
-        )
+        shape = RoundedCornerShape(studio.cardCornerDp.dp),
+        color = if (isSelected) fastingColors.fastSoftBg else resolved.card,
+        border = when {
+            isSelected -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
+            studio.cardBorderDp > 0f -> BorderStroke(studio.cardBorderDp.dp, resolved.border)
+            else -> null
+        }
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -1448,11 +1518,23 @@ private fun StartTimeAdjustSheet(
     onExactInstantSelected: (Instant) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
     var showDateTimePicker by remember { mutableStateOf(false) }
+    val buttonShape = RoundedCornerShape(studio.buttonCornerDp.dp)
+    val buttonBorder = if (studio.buttonBorderDp > 0f) {
+        BorderStroke(studio.buttonBorderDp.dp, resolved.border)
+    } else {
+        null
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        shape = RoundedCornerShape(
+            topStart = studio.sheetCornerDp.dp,
+            topEnd = studio.sheetCornerDp.dp
+        ),
+        containerColor = resolved.card
     ) {
         Column(
             modifier = Modifier
@@ -1480,8 +1562,11 @@ private fun StartTimeAdjustSheet(
                     pair.forEach { (mins, labelRes) ->
                         OutlinedButton(
                             onClick = { onQuickOffsetSelected(mins) },
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(14.dp)
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(AppPrimaryBarHeight),
+                            shape = buttonShape,
+                            border = buttonBorder
                         ) {
                             Text(stringResource(labelRes))
                         }
@@ -1493,8 +1578,9 @@ private fun StartTimeAdjustSheet(
                 onClick = { showDateTimePicker = true },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(14.dp)
+                    .height(AppPrimaryBarHeight),
+                shape = buttonShape,
+                border = buttonBorder
             ) {
                 Icon(Icons.Rounded.Schedule, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
@@ -1523,17 +1609,29 @@ private fun EndFastConfirmationSheet(
     onDismiss: () -> Unit
 ) {
     val fastingColors = LocalFastingColors.current
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
     var endTime by remember { mutableStateOf(Instant.now()) }
     var showEndPicker by remember { mutableStateOf(false) }
     var selectedMood by remember { mutableStateOf<Int?>(null) }
     var note by remember { mutableStateOf("") }
+    val buttonShape = RoundedCornerShape(studio.buttonCornerDp.dp)
+    val buttonBorder = if (studio.buttonBorderDp > 0f) {
+        BorderStroke(studio.buttonBorderDp.dp, resolved.border)
+    } else {
+        null
+    }
 
     val elapsedSeconds = Duration.between(progress.startTime, endTime).seconds.coerceAtLeast(0L)
     val isUnderOneHour = elapsedSeconds < EndFastingUseCase.MIN_SAVE_SECONDS
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        shape = RoundedCornerShape(
+            topStart = studio.sheetCornerDp.dp,
+            topEnd = studio.sheetCornerDp.dp
+        ),
+        containerColor = resolved.card
     ) {
         Column(
             modifier = Modifier
@@ -1563,8 +1661,9 @@ private fun EndFastConfirmationSheet(
                         onClick = onDismiss,
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp),
-                        shape = RoundedCornerShape(14.dp)
+                            .height(AppPrimaryBarHeight),
+                        shape = buttonShape,
+                        border = buttonBorder
                     ) {
                         Text(stringResource(R.string.keep_fasting))
                     }
@@ -1572,8 +1671,9 @@ private fun EndFastConfirmationSheet(
                         onClick = { onConfirmEnd(endTime, null, null) },
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp),
-                        shape = RoundedCornerShape(14.dp),
+                            .height(AppPrimaryBarHeight),
+                        shape = buttonShape,
+                        border = buttonBorder,
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                     ) {
                         Text(stringResource(R.string.discard_fast))
@@ -1594,8 +1694,13 @@ private fun EndFastConfirmationSheet(
                 Surface(
                     onClick = { showEndPicker = true },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer
+                    shape = RoundedCornerShape(studio.bentoCornerDp.dp),
+                    color = resolved.bento,
+                    border = if (studio.bentoBorderDp > 0f) {
+                        BorderStroke(studio.bentoBorderDp.dp, resolved.border)
+                    } else {
+                        null
+                    }
                 ) {
                     Row(
                         modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
@@ -1636,17 +1741,26 @@ private fun EndFastConfirmationSheet(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        val moodShape = RoundedCornerShape(studio.pillCornerDp.dp)
                         FastingVisuals.MOOD_OPTIONS.forEach { moodOption ->
                             val selected = selectedMood == moodOption.value
                             Column(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(if (selected) fastingColors.fastSoftBg else MaterialTheme.colorScheme.surfaceContainer)
+                                    .clip(moodShape)
+                                    .background(if (selected) fastingColors.fastSoftBg else resolved.pill)
                                     .border(
-                                        width = if (selected) 1.5.dp else 1.dp,
-                                        color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                        shape = RoundedCornerShape(12.dp)
+                                        width = when {
+                                            selected -> 1.5.dp
+                                            studio.pillBorderDp > 0f -> studio.pillBorderDp.dp
+                                            else -> 0.dp
+                                        },
+                                        color = when {
+                                            selected -> MaterialTheme.colorScheme.primary
+                                            studio.pillBorderDp > 0f -> resolved.border
+                                            else -> Color.Transparent
+                                        },
+                                        shape = moodShape
                                     )
                                     .clickable { selectedMood = if (selected) null else moodOption.value }
                                     .padding(vertical = 8.dp),
@@ -1689,8 +1803,9 @@ private fun EndFastConfirmationSheet(
                         onClick = onDismiss,
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp),
-                        shape = RoundedCornerShape(14.dp)
+                            .height(AppPrimaryBarHeight),
+                        shape = buttonShape,
+                        border = buttonBorder
                     ) {
                         Text(stringResource(R.string.cancel))
                     }
@@ -1698,8 +1813,9 @@ private fun EndFastConfirmationSheet(
                         onClick = { onConfirmEnd(endTime, selectedMood, note.ifBlank { null }) },
                         modifier = Modifier
                             .weight(1f)
-                            .height(48.dp),
-                        shape = RoundedCornerShape(14.dp)
+                            .height(AppPrimaryBarHeight),
+                        shape = buttonShape,
+                        border = buttonBorder
                     ) {
                         Text(stringResource(R.string.save_fast))
                     }
@@ -1733,9 +1849,13 @@ private fun CreatePlanDialog(
     val fh = fastingHours.toIntOrNull()
     val eh = if (isExtended) null else eatingHours.toIntOrNull()
     val eatingValid = isExtended || eatingHours.isBlank() || (eh != null && eh in 0..24)
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(studio.sheetCornerDp.dp),
+        containerColor = resolved.card,
         title = { Text(stringResource(R.string.create_plan_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

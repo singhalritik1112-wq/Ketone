@@ -74,7 +74,9 @@ data class FastingExtendedColors(
     val heatmap1: Color,
     val heatmap2: Color,
     val heatmap3: Color,
-    val bottomBar: Color
+    val bottomBar: Color,
+    val bentoSurface: Color,
+    val pillSurface: Color
 )
 
 val LightFastingColors = FastingExtendedColors(
@@ -90,7 +92,9 @@ val LightFastingColors = FastingExtendedColors(
     heatmap1 = Color(0xFFB4B4BC),
     heatmap2 = Color(0xFF63636B),
     heatmap3 = Color(0xFF000000),
-    bottomBar = Color(0xFFE7E8EA)
+    bottomBar = Color(0xFFE7E8EA),
+    bentoSurface = Color(0xFFFFFFFF),
+    pillSurface = Color(0xFFFFFFFF)
 )
 
 val DarkFastingColors = FastingExtendedColors(
@@ -106,7 +110,9 @@ val DarkFastingColors = FastingExtendedColors(
     heatmap1 = Color(0xFF52525B),
     heatmap2 = Color(0xFFA1A1AA),
     heatmap3 = Color(0xFFFFFFFF),
-    bottomBar = Color(0xFF161619)
+    bottomBar = Color(0xFF161619),
+    bentoSurface = Color(0xFF1E1E22),
+    pillSurface = Color(0xFF2A2A2F)
 )
 
 val LocalFastingColors = staticCompositionLocalOf { LightFastingColors }
