@@ -1,13 +1,12 @@
 <div align="center">
 
-# Fasting Tracker
+# Ketone
 
 **A calm, offline-first, open-source intermittent fasting tracker for Android.**
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-8.0%2B%20(API%2026--36)-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.0-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
-[![SoloCraft](https://img.shields.io/badge/Made%20by-SoloCraft-D96B27)](https://solocraft.app)
 
 [English](README.md) · [简体中文](README_ZH.md) · [Website (solocraft.app)](https://solocraft.app/fasting-tracker) · [Privacy Policy](PRIVACY.md)
 
