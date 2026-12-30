@@ -118,7 +118,9 @@ fun FastingTrackerTheme(
             card = dynamicScheme.surfaceContainerLow,
             bento = dynamicScheme.surfaceContainerLow,
             pill = dynamicScheme.surfaceContainerHigh,
-            text = dynamicScheme.onBackground,
+            mainText = dynamicScheme.onSurface,
+            cardHeaderText = dynamicScheme.onSurface,
+            suggestionText = dynamicScheme.onSurfaceVariant,
             ringTrack = dynamicScheme.surfaceVariant,
             border = dynamicScheme.outlineVariant
         )
@@ -137,8 +139,8 @@ fun FastingTrackerTheme(
             lerp(Color.White, accent, 0.14f)
         }
         val onPrimaryContainer = contrastingOn(primaryContainer)
-        val secondary = lerp(resolved.text, resolved.background, 0.25f)
-        val tertiary = lerp(resolved.text, resolved.background, 0.45f)
+        val secondary = lerp(resolved.mainText, resolved.background, 0.25f)
+        val tertiary = lerp(resolved.mainText, resolved.background, 0.45f)
         baseScheme.copy(
             primary = accent,
             onPrimary = contrast,
@@ -153,11 +155,11 @@ fun FastingTrackerTheme(
             tertiaryContainer = primaryContainer,
             onTertiaryContainer = onPrimaryContainer,
             background = resolved.background,
-            onBackground = resolved.text,
+            onBackground = resolved.mainText,
             surface = resolved.background,
-            onSurface = resolved.text,
+            onSurface = resolved.mainText,
             surfaceVariant = resolved.pill,
-            onSurfaceVariant = resolved.text.copy(alpha = 0.62f),
+            onSurfaceVariant = resolved.suggestionText,
             surfaceContainerLowest = resolved.card,
             surfaceContainerLow = resolved.card,
             surfaceContainer = resolved.bento,

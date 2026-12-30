@@ -34,14 +34,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Schedule
@@ -49,7 +44,6 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -89,7 +83,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -106,6 +99,7 @@ import com.fastingtracker.presentation.components.DateTimePickerFlow
 import com.fastingtracker.presentation.components.FastingVisuals
 import com.fastingtracker.presentation.share.ShareCardPeekDialog
 import com.fastingtracker.presentation.share.ShareCardPreviewSheet
+import com.fastingtracker.ui.components.FastingPlansSheet
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
 import com.fastingtracker.ui.theme.AppPrimaryBarHeight
 import com.fastingtracker.ui.theme.LocalFastingColors
@@ -136,7 +130,6 @@ fun HomeScreen(
     val resolvedColors = LocalResolvedThemeColors.current
 
     var showPlanSheet by remember { mutableStateOf(false) }
-    var showCreatePlanDialog by remember { mutableStateOf(false) }
     var pendingDeletePlan by remember { mutableStateOf<Plan?>(null) }
     var showStartTimeSheet by remember { mutableStateOf(false) }
     var isAdjustingNewFast by remember { mutableStateOf(false) }
@@ -332,7 +325,7 @@ fun HomeScreen(
         }
         val activePlanId = (uiState as? HomeUiState.ActiveFasting)?.selectedPlan?.id
 
-        PlanManagementSheet(
+        FastingPlansSheet(
             plans = plans,
             selectedPlanId = selectedId,
             activePlanId = activePlanId,
@@ -340,24 +333,11 @@ fun HomeScreen(
                 viewModel.onSelectPlan(plan)
                 showPlanSheet = false
             },
-            onCreateClick = {
-                showPlanSheet = false
-                showCreatePlanDialog = true
-            },
-            onDeleteClick = { plan ->
-                pendingDeletePlan = plan
-            },
-            onDismiss = { showPlanSheet = false }
-        )
-    }
-
-    if (showCreatePlanDialog) {
-        CreatePlanDialog(
-            onDismiss = { showCreatePlanDialog = false },
-            onCreate = { name, fastingHours, eatingHours ->
+            onCreateCustomPlan = { name, fastingHours, eatingHours ->
                 viewModel.onCreatePlan(name, fastingHours, eatingHours)
-                showCreatePlanDialog = false
-            }
+            },
+            onDeletePlan = { plan -> pendingDeletePlan = plan },
+            onDismiss = { showPlanSheet = false }
         )
     }
 
@@ -366,8 +346,8 @@ fun HomeScreen(
             onDismissRequest = { pendingDeletePlan = null },
             shape = RoundedCornerShape(studio.sheetCornerDp.dp),
             containerColor = resolvedColors.card,
-            title = { Text(stringResource(R.string.delete_plan_title)) },
-            text = { Text(stringResource(R.string.delete_plan_message, plan.name)) },
+            title = { Text(stringResource(R.string.delete_plan_title), color = resolvedColors.cardHeaderText) },
+            text = { Text(stringResource(R.string.delete_plan_message, plan.name), color = resolvedColors.mainText) },
             confirmButton = {
                 TextButton(onClick = {
                     plan.id?.let { viewModel.onDeletePlan(it) }
@@ -547,7 +527,7 @@ private fun TimerScreenBody(
                             .align(Alignment.Center)
                             .padding(horizontal = 24.dp),
                         style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = resolved.mainText
                     )
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
@@ -555,7 +535,7 @@ private fun TimerScreenBody(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
                             .size(18.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = resolved.suggestionText
                     )
                 }
             }
@@ -664,7 +644,7 @@ private fun TimerScreenBody(
                 val badgeAccent = when {
                     isGoalNode && isGoalReached -> MaterialTheme.colorScheme.tertiary
                     unlocked -> MaterialTheme.colorScheme.primary
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    else -> resolved.suggestionText
                 }
                 val badgeBg = when {
                     isGoalNode && isGoalReached -> MaterialTheme.colorScheme.tertiaryContainer
@@ -672,7 +652,7 @@ private fun TimerScreenBody(
                     else -> MaterialTheme.colorScheme.surfaceContainer
                 }
                 val badgeBorder = when {
-                    isSelected -> MaterialTheme.colorScheme.onSurface
+                    isSelected -> resolved.mainText
                     isGoalNode && isGoalReached -> MaterialTheme.colorScheme.tertiary
                     unlocked -> MaterialTheme.colorScheme.primary
                     else -> fastingColors.cardBorder
@@ -724,14 +704,14 @@ private fun TimerScreenBody(
                 Text(
                     text = subLabel,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (isGoalReached) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (isGoalReached) MaterialTheme.colorScheme.tertiary else resolved.suggestionText,
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(
                     text = mainTimeText,
                     style = MaterialTheme.typography.displayLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = resolved.mainText
                 )
                 if (secondaryReadout != null) {
                     Spacer(modifier = Modifier.height(8.dp))
@@ -783,7 +763,7 @@ private fun TimerScreenBody(
                                 painter = painterResource(ms.iconRes),
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
-                                tint = if (unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = if (unlocked) MaterialTheme.colorScheme.primary else resolved.suggestionText
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
@@ -793,7 +773,8 @@ private fun TimerScreenBody(
                             ) {
                                 Text(
                                     text = "${ms.hours}h · ${stringResource(ms.titleRes)}",
-                                    style = MaterialTheme.typography.titleSmall
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = resolved.cardHeaderText
                                 )
                                 Surface(
                                     shape = CircleShape,
@@ -802,7 +783,7 @@ private fun TimerScreenBody(
                                     Text(
                                         text = stringResource(if (unlocked) R.string.milestone_unlocked else R.string.milestone_locked),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = if (unlocked) MaterialTheme.colorScheme.primary else resolved.suggestionText,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                     )
                                 }
@@ -811,7 +792,7 @@ private fun TimerScreenBody(
                             Text(
                                 text = stringResource(ms.descRes),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = resolved.suggestionText
                             )
                         }
                         IconButton(
@@ -822,7 +803,7 @@ private fun TimerScreenBody(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = stringResource(R.string.close),
                                 modifier = Modifier.size(16.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = resolved.suggestionText
                             )
                         }
                     }
@@ -861,7 +842,7 @@ private fun TimerScreenBody(
                         Text(
                             text = leftCardLabel,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = resolved.cardHeaderText
                         )
                         if (leftCardEditable) {
                             Icon(
@@ -876,7 +857,7 @@ private fun TimerScreenBody(
                     Text(
                         text = leftCardValue,
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = resolved.mainText
                     )
                 }
             }
@@ -891,13 +872,13 @@ private fun TimerScreenBody(
                     Text(
                         text = rightCardLabel,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = resolved.cardHeaderText
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
                         text = rightCardValue,
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = resolved.mainText
                     )
                 }
             }
@@ -922,7 +903,7 @@ private fun TimerScreenBody(
                         border = ctaBorder,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface
+                            contentColor = resolved.mainText
                         )
                     ) {
                         Text(
@@ -996,7 +977,8 @@ private fun MetabolicTimelineSheet(
         ) {
             Text(
                 text = stringResource(R.string.metabolic_timeline_title),
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.titleLarge,
+                color = resolved.cardHeaderText
             )
 
             if (elapsedSeconds != null) {
@@ -1058,7 +1040,7 @@ private fun MetabolicTimelineSheet(
                                 painter = painterResource(stage.iconRes),
                                 contentDescription = null,
                                 modifier = Modifier.size(18.dp),
-                                tint = if (isUnlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                tint = if (isUnlocked) MaterialTheme.colorScheme.primary else resolved.suggestionText
                             )
                         }
 
@@ -1070,7 +1052,7 @@ private fun MetabolicTimelineSheet(
                                 Text(
                                     text = "${stage.hours}h · ${stringResource(stage.titleRes)}",
                                     style = MaterialTheme.typography.titleSmall,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    color = resolved.cardHeaderText
                                 )
                                 if (elapsedHours != null) {
                                     val statusText = when {
@@ -1092,7 +1074,7 @@ private fun MetabolicTimelineSheet(
                                             color = if (isCurrent || isUnlocked) {
                                                 MaterialTheme.colorScheme.primary
                                             } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                                resolved.suggestionText
                                             },
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                         )
@@ -1103,7 +1085,7 @@ private fun MetabolicTimelineSheet(
                             Text(
                                 text = stringResource(stage.descRes),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = resolved.suggestionText
                             )
                         }
                     }
@@ -1173,7 +1155,7 @@ private fun CompletionSummarySheet(
                         imageVector = Icons.Rounded.Share,
                         contentDescription = stringResource(R.string.share_card_title),
                         modifier = Modifier.size(19.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        tint = resolved.suggestionText
                     )
                 }
             }
@@ -1182,7 +1164,7 @@ private fun CompletionSummarySheet(
                 Text(
                     text = stringResource(R.string.completion_title),
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = resolved.cardHeaderText
                 )
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1191,7 +1173,7 @@ private fun CompletionSummarySheet(
                     Text(
                         text = summary.planName,
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = resolved.suggestionText
                     )
                     if (summary.goalReached) {
                         Surface(
@@ -1212,7 +1194,7 @@ private fun CompletionSummarySheet(
             Text(
                 text = formatHM(summary.durationSeconds),
                 style = MaterialTheme.typography.displayMedium,
-                color = MaterialTheme.colorScheme.primary
+                color = resolved.mainText
             )
 
             val bentoShape = RoundedCornerShape(studio.bentoCornerDp.dp)
@@ -1238,7 +1220,7 @@ private fun CompletionSummarySheet(
                         Text(
                             text = stringResource(R.string.completion_highest_phase),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = resolved.cardHeaderText
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -1253,7 +1235,7 @@ private fun CompletionSummarySheet(
                             Text(
                                 text = stringResource(FastingVisuals.phaseTitleRes(summary.highestPhase)),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
+                                color = resolved.mainText,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -1274,7 +1256,7 @@ private fun CompletionSummarySheet(
                         Text(
                             text = stringResource(R.string.completion_streak),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = resolved.cardHeaderText
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -1289,7 +1271,7 @@ private fun CompletionSummarySheet(
                             Text(
                                 text = stringResource(R.string.streak_days_short, summary.updatedStreak),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = resolved.mainText
                             )
                         }
                     }
@@ -1316,195 +1298,6 @@ private fun CompletionSummarySheet(
                     text = stringResource(R.string.completion_continue),
                     style = MaterialTheme.typography.labelLarge
                 )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun PlanManagementSheet(
-    plans: List<Plan>,
-    selectedPlanId: Long?,
-    activePlanId: Long?,
-    onSelectPlan: (Plan) -> Unit,
-    onCreateClick: () -> Unit,
-    onDeleteClick: (Plan) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val studio = LocalThemeStudioConfig.current
-    val resolved = LocalResolvedThemeColors.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val dailyPresets = plans.filter { it.isDefault && it.eatingHours != null }.sortedBy { it.fastingHours }
-    val extendedPresets = plans.filter { it.isDefault && it.eatingHours == null }.sortedBy { it.fastingHours }
-    val customPlans = plans.filter { !it.isDefault }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(
-            topStart = studio.sheetCornerDp.dp,
-            topEnd = studio.sheetCornerDp.dp
-        ),
-        containerColor = resolved.card
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.plans_sheet_title),
-                    style = MaterialTheme.typography.titleLarge
-                )
-                TextButton(onClick = onCreateClick) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(stringResource(R.string.new_custom_plan))
-                }
-            }
-
-            // Daily Intermittent (2-column grid)
-            if (dailyPresets.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.plan_group_daily),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    dailyPresets.chunked(2).forEach { rowPlans ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            rowPlans.forEach { plan ->
-                                PlanOptionCard(
-                                    plan = plan,
-                                    isSelected = plan.id == selectedPlanId,
-                                    onSelect = { onSelectPlan(plan) },
-                                    onDelete = null,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                            if (rowPlans.size == 1) Spacer(modifier = Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-
-            // Extended Fasts (24h, 48h, 72h)
-            if (extendedPresets.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.plan_group_extended),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    extendedPresets.forEach { plan ->
-                        PlanOptionCard(
-                            plan = plan,
-                            isSelected = plan.id == selectedPlanId,
-                            onSelect = { onSelectPlan(plan) },
-                            onDelete = null,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-            }
-
-            // Custom Plans
-            if (customPlans.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.plan_group_custom),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    customPlans.forEach { plan ->
-                        val isActivePlan = activePlanId != null && plan.id == activePlanId
-                        PlanOptionCard(
-                            plan = plan,
-                            isSelected = plan.id == selectedPlanId,
-                            onSelect = { onSelectPlan(plan) },
-                            onDelete = if (isActivePlan) null else { { onDeleteClick(plan) } },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun PlanOptionCard(
-    plan: Plan,
-    isSelected: Boolean,
-    onSelect: () -> Unit,
-    onDelete: (() -> Unit)?,
-    modifier: Modifier = Modifier
-) {
-    val fastingColors = LocalFastingColors.current
-    val studio = LocalThemeStudioConfig.current
-    val resolved = LocalResolvedThemeColors.current
-    Surface(
-        onClick = onSelect,
-        modifier = modifier,
-        shape = RoundedCornerShape(studio.cardCornerDp.dp),
-        color = if (isSelected) fastingColors.fastSoftBg else resolved.card,
-        border = when {
-            isSelected -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-            studio.cardBorderDp > 0f -> BorderStroke(studio.cardBorderDp.dp, resolved.border)
-            else -> null
-        }
-    ) {
-        Row(
-            modifier = Modifier.padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = plan.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = if (plan.eatingHours != null) {
-                        stringResource(R.string.plan_daily_desc, plan.fastingHours, plan.eatingHours)
-                    } else {
-                        stringResource(R.string.plan_extended_desc, plan.fastingHours)
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            if (isSelected) {
-                Icon(
-                    imageVector = Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            if (onDelete != null) {
-                IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
-                    Icon(
-                        imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = stringResource(R.string.delete),
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
             }
         }
     }
@@ -1545,7 +1338,8 @@ private fun StartTimeAdjustSheet(
         ) {
             Text(
                 text = stringResource(R.string.adjust_start_sheet_title),
-                style = MaterialTheme.typography.titleLarge
+                style = MaterialTheme.typography.titleLarge,
+                color = resolved.cardHeaderText
             )
 
             val quickOptions = listOf(
@@ -1650,7 +1444,7 @@ private fun EndFastConfirmationSheet(
                 Text(
                     text = stringResource(R.string.end_fast_short_desc, formatHM(elapsedSeconds)),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = resolved.suggestionText,
                     textAlign = TextAlign.Center
                 )
                 Row(
@@ -1682,12 +1476,13 @@ private fun EndFastConfirmationSheet(
             } else {
                 Text(
                     text = stringResource(R.string.end_fast_confirm_title),
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
+                    color = resolved.cardHeaderText
                 )
                 Text(
                     text = formatHM(elapsedSeconds),
                     style = MaterialTheme.typography.displaySmall,
-                    color = MaterialTheme.colorScheme.primary
+                    color = resolved.mainText
                 )
 
                 // Editable End Time Row
@@ -1710,7 +1505,7 @@ private fun EndFastConfirmationSheet(
                         Text(
                             text = stringResource(R.string.end_time_label),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = resolved.cardHeaderText
                         )
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -1718,7 +1513,8 @@ private fun EndFastConfirmationSheet(
                         ) {
                             Text(
                                 text = formatSmartClock(endTime),
-                                style = MaterialTheme.typography.titleSmall
+                                style = MaterialTheme.typography.titleSmall,
+                                color = resolved.mainText
                             )
                             Icon(
                                 Icons.Rounded.Edit,
@@ -1735,7 +1531,7 @@ private fun EndFastConfirmationSheet(
                     Text(
                         text = stringResource(R.string.mood_optional_label),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = resolved.suggestionText
                     )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1771,12 +1567,12 @@ private fun EndFastConfirmationSheet(
                                     painter = painterResource(moodOption.iconRes),
                                     contentDescription = stringResource(moodOption.labelRes),
                                     modifier = Modifier.size(22.dp),
-                                    tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    tint = if (selected) MaterialTheme.colorScheme.primary else resolved.suggestionText
                                 )
                                 Text(
                                     text = stringResource(moodOption.labelRes),
                                     fontSize = 10.sp,
-                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else resolved.suggestionText,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -1834,81 +1630,6 @@ private fun EndFastConfirmationSheet(
             onDismiss = { showEndPicker = false }
         )
     }
-}
-
-@Composable
-private fun CreatePlanDialog(
-    onDismiss: () -> Unit,
-    onCreate: (name: String, fastingHours: Int, eatingHours: Int?) -> Unit
-) {
-    var planName by remember { mutableStateOf("") }
-    var fastingHours by remember { mutableStateOf("16") }
-    var eatingHours by remember { mutableStateOf("8") }
-    var isExtended by remember { mutableStateOf(false) }
-
-    val fh = fastingHours.toIntOrNull()
-    val eh = if (isExtended) null else eatingHours.toIntOrNull()
-    val eatingValid = isExtended || eatingHours.isBlank() || (eh != null && eh in 0..24)
-    val studio = LocalThemeStudioConfig.current
-    val resolved = LocalResolvedThemeColors.current
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(studio.sheetCornerDp.dp),
-        containerColor = resolved.card,
-        title = { Text(stringResource(R.string.create_plan_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedTextField(
-                    value = planName,
-                    onValueChange = { planName = it },
-                    label = { Text(stringResource(R.string.plan_name_label)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = fastingHours,
-                    onValueChange = { fastingHours = it.filter(Char::isDigit) },
-                    label = { Text(stringResource(R.string.fasting_hours_label)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                if (!isExtended) {
-                    OutlinedTextField(
-                        value = eatingHours,
-                        onValueChange = { eatingHours = it.filter(Char::isDigit) },
-                        label = { Text(stringResource(R.string.eating_hours_label)) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable { isExtended = !isExtended }
-                ) {
-                    Checkbox(checked = isExtended, onCheckedChange = { isExtended = it })
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(stringResource(R.string.extended_fast_checkbox), style = MaterialTheme.typography.bodyMedium)
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    val f = fh ?: 16
-                    onCreate(planName, f, eh)
-                },
-                enabled = planName.trim().length in 1..50 && fh != null && fh in 1..72 && eatingValid
-            ) {
-                Text(stringResource(R.string.create))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
-        }
-    )
 }
 
 private fun formatHMS(seconds: Long): String {

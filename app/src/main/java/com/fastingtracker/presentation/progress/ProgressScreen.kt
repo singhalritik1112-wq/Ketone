@@ -313,16 +313,16 @@ fun ProgressScreen(
                                                     tint = if (achievement.unlocked) {
                                                         MaterialTheme.colorScheme.primary
                                                     } else {
-                                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                                                        resolvedColors.suggestionText.copy(alpha = 0.45f)
                                                     }
                                                 )
                                                 Text(
                                                     text = stringResource(labelRes),
                                                     style = MaterialTheme.typography.labelMedium,
                                                     color = if (achievement.unlocked) {
-                                                        MaterialTheme.colorScheme.onSurface
+                                                        resolvedColors.mainText
                                                     } else {
-                                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                                                        resolvedColors.suggestionText.copy(alpha = 0.6f)
                                                     }
                                                 )
                                             }
@@ -373,7 +373,7 @@ fun ProgressScreen(
                                                         painter = painterResource(FastingVisuals.achievementIconRes(ach.labelKey)),
                                                         contentDescription = null,
                                                         modifier = Modifier.size(18.dp),
-                                                        tint = if (ach.unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                                        tint = if (ach.unlocked) MaterialTheme.colorScheme.primary else resolvedColors.suggestionText
                                                     )
                                                 }
                                                 Column(modifier = Modifier.weight(1f)) {
@@ -383,7 +383,8 @@ fun ProgressScreen(
                                                     ) {
                                                         Text(
                                                             text = stringResource(FastingVisuals.achievementTitleRes(ach.labelKey)),
-                                                            style = MaterialTheme.typography.titleSmall
+                                                            style = MaterialTheme.typography.titleSmall,
+                                                            color = resolvedColors.cardHeaderText
                                                         )
                                                         Surface(
                                                             shape = CircleShape,
@@ -395,7 +396,7 @@ fun ProgressScreen(
                                                                     else R.string.achievement_locked_badge
                                                                 ),
                                                                 style = MaterialTheme.typography.labelSmall,
-                                                                color = if (ach.unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                color = if (ach.unlocked) MaterialTheme.colorScheme.primary else resolvedColors.suggestionText,
                                                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                                             )
                                                         }
@@ -404,7 +405,7 @@ fun ProgressScreen(
                                                     Text(
                                                         text = criteriaText,
                                                         style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        color = resolvedColors.suggestionText
                                                     )
                                                 }
                                                 IconButton(
@@ -415,7 +416,7 @@ fun ProgressScreen(
                                                         imageVector = Icons.Rounded.Close,
                                                         contentDescription = stringResource(R.string.close),
                                                         modifier = Modifier.size(16.dp),
-                                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                                        tint = resolvedColors.suggestionText
                                                     )
                                                 }
                                             }
@@ -470,12 +471,13 @@ fun ProgressScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.fasting_history),
-                                style = MaterialTheme.typography.titleLarge
+                                style = MaterialTheme.typography.titleLarge,
+                                color = resolvedColors.cardHeaderText
                             )
                             Text(
                                 text = stringResource(R.string.tap_to_edit_hint),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                color = resolvedColors.suggestionText
                             )
                         }
                     }
@@ -495,7 +497,7 @@ fun ProgressScreen(
                                 Text(
                                     text = stringResource(R.string.no_history_yet),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    color = resolvedColors.suggestionText,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier.padding(28.dp)
                                 )
@@ -599,8 +601,8 @@ fun ProgressScreen(
             onDismissRequest = { pendingDeleteSession = null },
             shape = RoundedCornerShape(studio.sheetCornerDp.dp),
             containerColor = resolvedColors.card,
-            title = { Text(stringResource(R.string.share_delete_record)) },
-            text = { Text(stringResource(R.string.delete_record_confirm)) },
+            title = { Text(stringResource(R.string.share_delete_record), color = resolvedColors.cardHeaderText) },
+            text = { Text(stringResource(R.string.delete_record_confirm), color = resolvedColors.mainText) },
             confirmButton = {
                 TextButton(onClick = {
                     session.id?.let { viewModel.deleteSession(it) }
@@ -647,7 +649,7 @@ private fun MetricCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = resolved.cardHeaderText,
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
@@ -664,7 +666,7 @@ private fun MetricCard(
             Text(
                 text = value,
                 style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                color = resolved.mainText
             )
         }
     }
@@ -735,7 +737,8 @@ private fun WeeklyChartCard(
             ) {
                 Text(
                     text = stringResource(R.string.weekly_overview),
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
+                    color = resolved.cardHeaderText
                 )
                 val selDate = last7Days[selectedIdx]
                 val selDayName = selDate.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault())
@@ -870,7 +873,7 @@ private fun WeeklyChartCard(
                                     text = date.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = if (isSelected) MaterialTheme.colorScheme.primary else resolved.suggestionText
                                 )
                             }
                         }
@@ -897,7 +900,7 @@ private fun WeeklyChartCard(
                             text = "${tick}h",
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 10.sp,
-                            color = if (tick == 16) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (tick == 16) MaterialTheme.colorScheme.primary else resolved.suggestionText,
                             fontWeight = if (tick == 16) FontWeight.SemiBold else FontWeight.Normal,
                             textAlign = TextAlign.End,
                             modifier = Modifier
@@ -912,7 +915,7 @@ private fun WeeklyChartCard(
             Text(
                 text = stringResource(R.string.weekly_target_label, goalHours.toInt()),
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = resolved.suggestionText
             )
         }
     }
@@ -1006,7 +1009,8 @@ private fun MonthlyHeatmapCard(
             ) {
                 Text(
                     text = stringResource(R.string.monthly_heatmap),
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium,
+                    color = resolved.cardHeaderText
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(
@@ -1021,7 +1025,8 @@ private fun MonthlyHeatmapCard(
                     Text(
                         text = displayedMonth.format(monthFormatter),
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        color = resolved.mainText
                     )
                     IconButton(
                         onClick = {
@@ -1049,7 +1054,7 @@ private fun MonthlyHeatmapCard(
                     Text(
                         text = stringResource(dayRes),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = resolved.suggestionText,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.weight(1f)
                     )
@@ -1088,7 +1093,7 @@ private fun MonthlyHeatmapCard(
                                         .then(
                                             if (isSel) Modifier.border(
                                                 2.dp,
-                                                MaterialTheme.colorScheme.onSurface,
+                                                resolved.mainText,
                                                 RoundedCornerShape(8.dp)
                                             ) else Modifier
                                         )
@@ -1101,7 +1106,7 @@ private fun MonthlyHeatmapCard(
                                     Text(
                                         text = dayNum.toString(),
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = if (hrs >= 12.0) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = if (hrs >= 12.0) Color.White else resolved.suggestionText
                                     )
                                 }
                             } else {
@@ -1123,13 +1128,13 @@ private fun MonthlyHeatmapCard(
                     Text(
                         text = date.format(dayFormatter),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = resolved.suggestionText
                     )
                     Text(
                         text = if (hrs > 0.0) String.format(Locale.US, "%.1fh", hrs) else stringResource(R.string.heatmap_no_record),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (hrs > 0.0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (hrs > 0.0) MaterialTheme.colorScheme.primary else resolved.suggestionText
                     )
                 }
             }
@@ -1191,7 +1196,7 @@ private fun HistoryRowCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(text = dateStr, style = MaterialTheme.typography.titleSmall)
+                    Text(text = dateStr, style = MaterialTheme.typography.titleSmall, color = resolved.mainText)
                     Surface(
                         shape = RoundedCornerShape(studio.pillCornerDp.dp),
                         color = resolved.pill,
@@ -1204,7 +1209,7 @@ private fun HistoryRowCard(
                         Text(
                             text = planName,
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = resolved.suggestionText,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
@@ -1226,7 +1231,7 @@ private fun HistoryRowCard(
                         }
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = resolved.suggestionText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1236,7 +1241,7 @@ private fun HistoryRowCard(
                 Text(
                     text = "${hours}h ${mins}m",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    color = resolved.mainText
                 )
                 if (hours >= 16) {
                     Row(
@@ -1324,7 +1329,8 @@ private fun SessionEditorSheet(
             ) {
                 Text(
                     text = stringResource(if (existingSession != null) R.string.edit_record_title else R.string.add_record_title),
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLarge,
+                    color = resolved.cardHeaderText
                 )
                 if (onDelete != null) {
                     IconButton(onClick = { showDeleteConfirm = true }) {
@@ -1351,10 +1357,10 @@ private fun SessionEditorSheet(
                     }
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Text(stringResource(R.string.start_date_time), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.start_date_time), style = MaterialTheme.typography.labelSmall, color = resolved.cardHeaderText)
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(startTime.atZone(zone).format(fmt), style = MaterialTheme.typography.titleSmall)
+                            Text(startTime.atZone(zone).format(fmt), style = MaterialTheme.typography.titleSmall, color = resolved.mainText)
                             Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
                         }
                     }
@@ -1371,10 +1377,10 @@ private fun SessionEditorSheet(
                     }
                 ) {
                     Column(modifier = Modifier.padding(12.dp)) {
-                        Text(stringResource(R.string.end_date_time), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(R.string.end_date_time), style = MaterialTheme.typography.labelSmall, color = resolved.cardHeaderText)
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(endTime.atZone(zone).format(fmt), style = MaterialTheme.typography.titleSmall)
+                            Text(endTime.atZone(zone).format(fmt), style = MaterialTheme.typography.titleSmall, color = resolved.mainText)
                             Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
                         }
                     }
@@ -1396,8 +1402,8 @@ private fun SessionEditorSheet(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(stringResource(R.string.calculated_duration), style = MaterialTheme.typography.labelMedium)
-                    Text(durationText, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.calculated_duration), style = MaterialTheme.typography.labelMedium, color = resolved.suggestionText)
+                    Text(durationText, style = MaterialTheme.typography.titleSmall, color = resolved.mainText)
                 }
             }
 
@@ -1413,7 +1419,7 @@ private fun SessionEditorSheet(
                             shape = RoundedCornerShape(studio.pillCornerDp.dp),
                             colors = FilterChipDefaults.filterChipColors(
                                 containerColor = resolved.pill,
-                                labelColor = MaterialTheme.colorScheme.onSurface,
+                                labelColor = resolved.mainText,
                                 selectedContainerColor = fastingColors.fastSoftBg,
                                 selectedLabelColor = MaterialTheme.colorScheme.primary
                             ),
@@ -1461,12 +1467,12 @@ private fun SessionEditorSheet(
                             painter = painterResource(moodOption.iconRes),
                             contentDescription = stringResource(moodOption.labelRes),
                             modifier = Modifier.size(20.dp),
-                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            tint = if (selected) MaterialTheme.colorScheme.primary else resolved.suggestionText
                         )
                         Text(
                             text = stringResource(moodOption.labelRes),
                             fontSize = 10.sp,
-                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (selected) MaterialTheme.colorScheme.primary else resolved.suggestionText,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -1477,7 +1483,7 @@ private fun SessionEditorSheet(
             OutlinedTextField(
                 value = notes,
                 onValueChange = { notes = it },
-                placeholder = { Text(stringResource(R.string.note_optional_placeholder)) },
+                placeholder = { Text(stringResource(R.string.note_optional_placeholder), color = resolved.suggestionText) },
                 singleLine = true,
                 shape = RoundedCornerShape(14.dp),
                 modifier = Modifier.fillMaxWidth()
@@ -1538,7 +1544,7 @@ private fun SessionEditorSheet(
             onDismissRequest = { showDeleteConfirm = false },
             shape = RoundedCornerShape(studio.sheetCornerDp.dp),
             containerColor = resolved.card,
-            text = { Text(stringResource(R.string.delete_record_confirm)) },
+            text = { Text(stringResource(R.string.delete_record_confirm), color = resolved.mainText) },
             confirmButton = {
                 TextButton(onClick = { showDeleteConfirm = false; onDelete() }) {
                     Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error)
