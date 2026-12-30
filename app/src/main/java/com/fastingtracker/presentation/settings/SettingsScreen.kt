@@ -117,7 +117,11 @@ fun SettingsScreen(
                                 SegmentedButton(
                                     selected = uiState.theme == theme,
                                     onClick = { viewModel.onThemeChange(theme) },
-                                    shape = SegmentedButtonDefaults.itemShape(index = index, count = themes.size)
+                                    shape = SegmentedButtonDefaults.itemShape(index = index, count = themes.size),
+                                    colors = SegmentedButtonDefaults.colors(
+                                        activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                        activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
                                 ) {
                                     Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium)
                                 }
@@ -231,6 +235,10 @@ fun SettingsScreen(
                                     exportLauncher.launch("fasting_backup_$stamp.json")
                                 },
                                 shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                                colors = SegmentedButtonDefaults.colors(
+                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ),
                                 icon = {},
                                 label = {
                                     Row(
@@ -249,6 +257,10 @@ fun SettingsScreen(
                                 selected = false,
                                 onClick = { importLauncher.launch(arrayOf("application/json", "text/plain")) },
                                 shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                                colors = SegmentedButtonDefaults.colors(
+                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                ),
                                 icon = {},
                                 label = {
                                     Row(

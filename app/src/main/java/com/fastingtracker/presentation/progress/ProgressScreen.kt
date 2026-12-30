@@ -904,6 +904,7 @@ private fun MonthlyHeatmapCard(
     val daysInMonth = displayedMonth.lengthOfMonth()
     val firstDayOffset = displayedMonth.atDay(1).dayOfWeek.value - 1 // Mon = 0
     val monthFormatter = remember { DateTimeFormatter.ofPattern("yyyy / MM") }
+    val dayFormatter = remember { DateTimeFormatter.ofPattern("dd-MM-yyyy") }
     val weekdayLabels = listOf(
         R.string.weekday_mon,
         R.string.weekday_tue,
@@ -1057,51 +1058,16 @@ private fun MonthlyHeatmapCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Compact 4-Level Intensity Legend (0h .. 16h+)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.heatmap_legend_min),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                listOf(
-                    fastingColors.heatmap0,
-                    fastingColors.heatmap1,
-                    fastingColors.heatmap2,
-                    fastingColors.heatmap3
-                ).forEach { swatch ->
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 2.dp)
-                            .size(11.dp)
-                            .clip(RoundedCornerShape(3.dp))
-                            .background(swatch)
-                    )
-                }
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = stringResource(R.string.heatmap_legend_max),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
             selectedDate?.let { date ->
                 val hrs = dailyHours[date] ?: 0.0
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = date.format(DateTimeFormatter.ISO_LOCAL_DATE),
+                        text = date.format(dayFormatter),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

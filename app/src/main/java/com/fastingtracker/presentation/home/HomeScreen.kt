@@ -520,18 +520,15 @@ private fun TimerScreenBody(
                 border = BorderStroke(1.dp, fastingColors.cardBorder)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(8.dp)
-                            .clip(CircleShape)
-                            .background(if (isFasting) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondary)
-                    )
                     Text(
-                        text = plan?.name ?: "16:8",
+                        text = plan?.let { p ->
+                            val eating = p.eatingHours
+                            if (eating == null || eating == 0) "${p.fastingHours}:00" else p.name
+                        } ?: "16:8",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -891,7 +888,7 @@ private fun TimerScreenBody(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),
-                shape = RoundedCornerShape(18.dp),
+                shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
@@ -903,14 +900,8 @@ private fun TimerScreenBody(
                 )
             }
             onSecondaryAction?.let {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 TextButton(onClick = it) {
-                    Icon(
-                        imageVector = Icons.Rounded.Schedule,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.adjust_start_time),
                         style = MaterialTheme.typography.labelMedium
