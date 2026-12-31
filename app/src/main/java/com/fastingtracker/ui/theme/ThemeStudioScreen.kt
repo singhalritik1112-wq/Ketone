@@ -44,7 +44,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -292,7 +291,10 @@ private fun colorSlotLabel(slot: ThemeColorSlot): String = when (slot) {
     ThemeColorSlot.BOTTOM_BAR_ACTIVE_ICON -> "Tab Active"
     ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> "Tab Inactive"
     ThemeColorSlot.BENTO_TEXT -> "Bento Text"
-    ThemeColorSlot.BUTTON_TEXT -> "Button Text"
+    ThemeColorSlot.BUTTON_TEXT -> "Big Btn Text"
+    ThemeColorSlot.SEGMENTED_ACTIVE_TEXT -> "Seg Active Txt"
+    ThemeColorSlot.SEGMENTED_INACTIVE_TEXT -> "Seg Inactive Txt"
+    ThemeColorSlot.PILL_TEXT -> "Pill Text"
     ThemeColorSlot.BIG_BUTTON -> "Big Button"
     ThemeColorSlot.SEGMENTED_ACTIVE -> "Seg Active"
     ThemeColorSlot.SEGMENTED_INACTIVE -> "Seg Inactive"
@@ -435,12 +437,11 @@ private fun AppearanceCard(
                         fontWeight = FontWeight.Medium,
                         color = resolved.mainText
                     )
-                    Switch(
+                    KetoneSwitch(
                         checked = studio.dynamicColorEnabled,
                         onCheckedChange = { enabled ->
                             ThemeStudioStore.setDynamicColor(context, enabled)
-                        },
-                        colors = ketoneSwitchColors()
+                        }
                     )
                 }
             }
@@ -541,7 +542,10 @@ private fun ColorsCategory(
                     ThemeColorSlot.CARD_HEADER_TEXT to "Card Header",
                     ThemeColorSlot.SUGGESTION_TEXT to "Suggestion",
                     ThemeColorSlot.BENTO_TEXT to "Bento Text",
-                    ThemeColorSlot.BUTTON_TEXT to "Button Text"
+                    ThemeColorSlot.BUTTON_TEXT to "Big Btn Text",
+                    ThemeColorSlot.SEGMENTED_ACTIVE_TEXT to "Seg Active Txt",
+                    ThemeColorSlot.SEGMENTED_INACTIVE_TEXT to "Seg Inactive Txt",
+                    ThemeColorSlot.PILL_TEXT to "Pill Text"
                 ),
                 resolved = resolved,
                 onPick = onPick,
@@ -805,7 +809,8 @@ private fun BordersCategory(
                     ThemeBorderSlot.BUTTON,
                     ThemeBorderSlot.PILL,
                     ThemeBorderSlot.SEGMENTED,
-                    ThemeBorderSlot.BOTTOM_BAR
+                    ThemeBorderSlot.BOTTOM_BAR,
+                    ThemeBorderSlot.SWITCH
                 ).forEach { slot ->
                     BorderStepperRow(
                         label = stringResource(themeBorderSlotLabelRes(slot)),
@@ -1352,6 +1357,7 @@ private fun borderPreviewColor(slot: ThemeBorderSlot, resolved: ResolvedThemeCol
     ThemeBorderSlot.PILL -> resolved.pill
     ThemeBorderSlot.SEGMENTED -> resolved.pill
     ThemeBorderSlot.BOTTOM_BAR -> resolved.bottomBar
+    ThemeBorderSlot.SWITCH -> resolved.switchActiveTrack
 }
 
 private fun borderDpForCornerSlot(slot: ThemeCornerSlot, studio: ThemeStudioConfig): Float = when (slot) {
@@ -1380,6 +1386,9 @@ private fun themeSlotColor(slot: ThemeColorSlot, resolved: ResolvedThemeColors):
     ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> resolved.bottomBarInactiveIcon
     ThemeColorSlot.BENTO_TEXT -> resolved.bentoText
     ThemeColorSlot.BUTTON_TEXT -> resolved.buttonText
+    ThemeColorSlot.SEGMENTED_ACTIVE_TEXT -> resolved.segmentedActiveText
+    ThemeColorSlot.SEGMENTED_INACTIVE_TEXT -> resolved.segmentedInactiveText
+    ThemeColorSlot.PILL_TEXT -> resolved.pillText
     ThemeColorSlot.BIG_BUTTON -> resolved.bigButton
     ThemeColorSlot.SEGMENTED_ACTIVE -> resolved.segmentedActive
     ThemeColorSlot.SEGMENTED_INACTIVE -> resolved.segmentedInactive
@@ -1404,6 +1413,9 @@ private fun themeColorSlotLabelRes(slot: ThemeColorSlot): Int = when (slot) {
     ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> R.string.studio_label_accent
     ThemeColorSlot.BENTO_TEXT -> R.string.studio_label_main_text
     ThemeColorSlot.BUTTON_TEXT -> R.string.studio_label_main_text
+    ThemeColorSlot.SEGMENTED_ACTIVE_TEXT -> R.string.studio_label_main_text
+    ThemeColorSlot.SEGMENTED_INACTIVE_TEXT -> R.string.studio_label_main_text
+    ThemeColorSlot.PILL_TEXT -> R.string.studio_label_main_text
     ThemeColorSlot.BIG_BUTTON -> R.string.studio_label_accent
     ThemeColorSlot.SEGMENTED_ACTIVE -> R.string.studio_label_accent
     ThemeColorSlot.SEGMENTED_INACTIVE -> R.string.studio_label_cards
@@ -1419,6 +1431,7 @@ private fun themeBorderSlotLabelRes(slot: ThemeBorderSlot): Int = when (slot) {
     ThemeBorderSlot.SEGMENTED -> R.string.studio_label_segmented
     ThemeBorderSlot.BENTO -> R.string.studio_label_bento
     ThemeBorderSlot.BOTTOM_BAR -> R.string.studio_label_bottom_bar
+    ThemeBorderSlot.SWITCH -> R.string.studio_label_switches
 }
 
 private fun themeCornerSlotLabelRes(slot: ThemeCornerSlot): Int = when (slot) {

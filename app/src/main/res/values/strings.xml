@@ -101,8 +101,8 @@
     <string name="end_fast_confirm_title">End this fast?</string>
     <string name="end_fast_short_title">Under 1 Hour</string>
     <string name="end_fast_short_desc">This fast has only lasted %1$s (under 1h). Ending now will discard it without saving to history.</string>
-    <string name="discard_fast">Discard Fast</string>
-    <string name="keep_fasting">Keep Fasting</string>
+    <string name="discard_fast">Discard</string>
+    <string name="keep_fasting">Keep</string>
     <string name="save_fast">Save Fast</string>
     <string name="mood_optional_label">How do you feel? (optional)</string>
     <string name="mood_tough">Tough</string>
@@ -199,6 +199,7 @@
     <string name="studio_label_buttons">Buttons</string>
     <string name="studio_label_segmented">Segmented pills</string>
     <string name="studio_label_sheets">Sheets &amp; dialogs</string>
+    <string name="studio_label_switches">Switches</string>
     <string name="studio_label_main_text">Main text</string>
     <string name="studio_label_card_header">Card header</string>
     <string name="studio_label_suggestion_text">Suggestion text</string>

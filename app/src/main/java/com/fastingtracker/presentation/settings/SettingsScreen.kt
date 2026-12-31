@@ -32,7 +32,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,9 +54,9 @@ import com.fastingtracker.domain.util.EatingWindowReminderCalculator
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
 import com.fastingtracker.ui.theme.AppPrimaryBarHorizontalPadding
 import com.fastingtracker.ui.theme.KetoneSectionHeader
+import com.fastingtracker.ui.theme.KetoneSwitch
 import com.fastingtracker.ui.theme.LocalFastingColors
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
-import com.fastingtracker.ui.theme.ketoneSwitchColors
 import com.fastingtracker.ui.theme.LocalThemeStudioConfig
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -204,7 +203,7 @@ fun SettingsScreen(
                                                     fontFeatureSettings = "tnum"
                                                 ),
                                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                                color = if (isSelected) fastingColors.eatGradientStart else resolved.suggestionText,
+                                                color = if (isSelected) fastingColors.eatGradientStart else resolved.pillText,
                                                 maxLines = 1,
                                                 softWrap = false,
                                                 overflow = TextOverflow.Ellipsis
@@ -276,7 +275,7 @@ private fun DataActionBar(
         ) {
             Text(
                 text = primaryLabel,
-                color = resolved.buttonText,
+                color = resolved.segmentedActiveText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -299,7 +298,7 @@ private fun DataActionBar(
         ) {
             Text(
                 text = secondaryLabel,
-                color = resolved.mainText,
+                color = resolved.segmentedInactiveText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -364,11 +363,10 @@ private fun ToggleRow(
                 )
             }
         }
-        Switch(
+        KetoneSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            enabled = enabled,
-            colors = ketoneSwitchColors()
+            enabled = enabled
         )
     }
 }

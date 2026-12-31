@@ -2,7 +2,6 @@ package com.fastingtracker.presentation.progress
 
 import android.view.HapticFeedbackConstants
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -37,7 +36,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
@@ -89,12 +87,10 @@ import com.fastingtracker.domain.model.FastingSession
 import com.fastingtracker.domain.model.Plan
 import com.fastingtracker.domain.model.ShareCardBuilder
 import com.fastingtracker.domain.model.ShareCardPayload
-import com.fastingtracker.domain.usecase.statistics.AchievementKey
 import com.fastingtracker.domain.util.DailyFastingDistributor
-import com.fastingtracker.presentation.components.DateTimePickerFlow
-import com.fastingtracker.presentation.components.FastingVisuals
 import com.fastingtracker.presentation.share.ShareCardPeekDialog
 import com.fastingtracker.presentation.share.ShareCardPreviewSheet
+import com.fastingtracker.ui.components.KetoneDateTimePickerDialog
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
 import com.fastingtracker.ui.theme.AppPrimaryBarHorizontalPadding
 import com.fastingtracker.ui.theme.AppPrimaryBarHeight
@@ -135,7 +131,6 @@ fun ProgressScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val view = LocalView.current
-    val fastingColors = LocalFastingColors.current
     val studio = LocalThemeStudioConfig.current
     val resolvedColors = LocalResolvedThemeColors.current
 
@@ -143,7 +138,6 @@ fun ProgressScreen(
     var pendingDeleteSession by remember { mutableStateOf<FastingSession?>(null) }
     var showAddSheet by remember { mutableStateOf(false) }
     var editorValidationError by remember { mutableStateOf<String?>(null) }
-    var selectedAchievementId by remember { mutableStateOf<String?>(null) }
     var sharePeekPayload by remember { mutableStateOf<ShareCardPayload?>(null) }
     var sharePeekHistorySession by remember { mutableStateOf<FastingSession?>(null) }
     var sharePreviewPayload by remember { mutableStateOf<ShareCardPayload?>(null) }
@@ -230,12 +224,12 @@ fun ProgressScreen(
                                         imageVector = Icons.Rounded.Add,
                                         contentDescription = null,
                                         modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.primary
+                                        tint = resolvedColors.pillText
                                     )
                                     Text(
                                         text = stringResource(R.string.log_past_fast),
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.primary,
+                                        color = resolvedColors.pillText,
                                         fontWeight = FontWeight.SemiBold
                                     )
                                 }
@@ -279,161 +273,6 @@ fun ProgressScreen(
                                     iconRes = R.drawable.ic_ft_stat_average,
                                     modifier = Modifier.weight(1f)
                                 )
-                            }
-                        }
-                    }
-
-                    // Interactive Achievement Badges (Vector Icons + Tap to view criteria/progress)
-                    if (uiState.statistics.achievements.isNotEmpty()) {
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    items(uiState.statistics.achievements, key = { it.id }) { achievement ->
-                                        val labelRes = FastingVisuals.achievementTitleRes(achievement.labelKey)
-                                        val iconRes = FastingVisuals.achievementIconRes(achievement.labelKey)
-                                        val isSelected = selectedAchievementId == achievement.id
-
-                                        Surface(
-                                            onClick = {
-                                                selectedAchievementId = if (isSelected) null else achievement.id
-                                            },
-                                            shape = RoundedCornerShape(studio.pillCornerDp.dp),
-                                            color = if (achievement.unlocked) fastingColors.fastSoftBg else resolvedColors.pill,
-                                            border = when {
-                                                isSelected -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary)
-                                                achievement.unlocked -> BorderStroke(
-                                                    maxOf(studio.pillBorderDp, 0.5f).dp,
-                                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                                                )
-                                                studio.pillBorderDp > 0f -> BorderStroke(
-                                                    studio.pillBorderDp.dp,
-                                                    resolvedColors.border
-                                                )
-                                                else -> null
-                                            }
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                            ) {
-                                                Icon(
-                                                    painter = painterResource(iconRes),
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp),
-                                                    tint = if (achievement.unlocked) {
-                                                        MaterialTheme.colorScheme.primary
-                                                    } else {
-                                                        resolvedColors.suggestionText.copy(alpha = 0.45f)
-                                                    }
-                                                )
-                                                Text(
-                                                    text = stringResource(labelRes),
-                                                    style = MaterialTheme.typography.labelMedium,
-                                                    color = if (achievement.unlocked) {
-                                                        resolvedColors.mainText
-                                                    } else {
-                                                        resolvedColors.suggestionText.copy(alpha = 0.6f)
-                                                    }
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-
-                                val activeAchievement = uiState.statistics.achievements.firstOrNull {
-                                    it.id == selectedAchievementId
-                                }
-                                AnimatedVisibility(visible = activeAchievement != null) {
-                                    activeAchievement?.let { ach ->
-                                        val longestFormatted = String.format(Locale.US, "%.1fh", uiState.statistics.longestFastingTimeHours)
-                                        val criteriaText = when (ach.labelKey) {
-                                            AchievementKey.FIRST_FAST -> stringResource(
-                                                R.string.achievement_first_fast_desc,
-                                                uiState.statistics.totalSessions.coerceAtMost(1)
-                                            )
-                                            AchievementKey.CLUB_16H -> stringResource(R.string.achievement_16h_desc, longestFormatted)
-                                            AchievementKey.CLUB_18H -> stringResource(R.string.achievement_18h_desc, longestFormatted)
-                                            AchievementKey.WARRIOR_24H -> stringResource(R.string.achievement_24h_desc, longestFormatted)
-                                            AchievementKey.STREAK_7_DAYS -> stringResource(R.string.achievement_7d_desc, uiState.statistics.currentStreak)
-                                        }
-
-                                        Surface(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            shape = RoundedCornerShape(studio.cardCornerDp.dp),
-                                            color = resolvedColors.card,
-                                            border = if (studio.cardBorderDp > 0f) {
-                                                BorderStroke(studio.cardBorderDp.dp, resolvedColors.border)
-                                            } else {
-                                                null
-                                            }
-                                        ) {
-                                            Row(
-                                                modifier = Modifier.padding(14.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(34.dp)
-                                                        .clip(CircleShape)
-                                                        .background(if (ach.unlocked) fastingColors.fastSoftBg else MaterialTheme.colorScheme.surfaceContainer),
-                                                    contentAlignment = Alignment.Center
-                                                ) {
-                                                    Icon(
-                                                        painter = painterResource(FastingVisuals.achievementIconRes(ach.labelKey)),
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(18.dp),
-                                                        tint = if (ach.unlocked) MaterialTheme.colorScheme.primary else resolvedColors.suggestionText
-                                                    )
-                                                }
-                                                Column(modifier = Modifier.weight(1f)) {
-                                                    Row(
-                                                        verticalAlignment = Alignment.CenterVertically,
-                                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                                    ) {
-                                                        Text(
-                                                            text = stringResource(FastingVisuals.achievementTitleRes(ach.labelKey)),
-                                                            style = MaterialTheme.typography.titleSmall,
-                                                            color = resolvedColors.cardHeaderText
-                                                        )
-                                                        Surface(
-                                                            shape = CircleShape,
-                                                            color = if (ach.unlocked) fastingColors.fastSoftBg else MaterialTheme.colorScheme.surfaceContainer
-                                                        ) {
-                                                            Text(
-                                                                text = stringResource(
-                                                                    if (ach.unlocked) R.string.achievement_unlocked_badge
-                                                                    else R.string.achievement_locked_badge
-                                                                ),
-                                                                style = MaterialTheme.typography.labelSmall,
-                                                                color = if (ach.unlocked) MaterialTheme.colorScheme.primary else resolvedColors.suggestionText,
-                                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                                            )
-                                                        }
-                                                    }
-                                                    Spacer(modifier = Modifier.height(3.dp))
-                                                    Text(
-                                                        text = criteriaText,
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = resolvedColors.suggestionText
-                                                    )
-                                                }
-                                                IconButton(
-                                                    onClick = { selectedAchievementId = null },
-                                                    modifier = Modifier.size(24.dp)
-                                                ) {
-                                                    Icon(
-                                                        imageVector = Icons.Rounded.Close,
-                                                        contentDescription = stringResource(R.string.close),
-                                                        modifier = Modifier.size(16.dp),
-                                                        tint = resolvedColors.suggestionText
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
                             }
                         }
                     }
@@ -1465,14 +1304,14 @@ private fun SessionEditorSheet(
     }
 
     if (pickingStart) {
-        DateTimePickerFlow(
+        KetoneDateTimePickerDialog(
             initialInstant = startTime,
             onConfirm = { startTime = it; pickingStart = false },
             onDismiss = { pickingStart = false }
         )
     }
     if (pickingEnd) {
-        DateTimePickerFlow(
+        KetoneDateTimePickerDialog(
             initialInstant = endTime,
             onConfirm = { endTime = it; pickingEnd = false },
             onDismiss = { pickingEnd = false }

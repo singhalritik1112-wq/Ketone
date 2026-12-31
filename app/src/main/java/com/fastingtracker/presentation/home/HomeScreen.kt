@@ -40,7 +40,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -51,7 +50,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -95,11 +93,11 @@ import com.fastingtracker.domain.model.Plan
 import com.fastingtracker.domain.model.ShareCardBuilder
 import com.fastingtracker.domain.model.ShareCardPayload
 import com.fastingtracker.domain.usecase.fasting.EndFastingUseCase
-import com.fastingtracker.presentation.components.DateTimePickerFlow
 import com.fastingtracker.presentation.components.FastingVisuals
 import com.fastingtracker.presentation.share.ShareCardPeekDialog
 import com.fastingtracker.presentation.share.ShareCardPreviewSheet
 import com.fastingtracker.ui.components.FastingPlansSheet
+import com.fastingtracker.ui.components.KetoneDateTimePickerDialog
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
 import com.fastingtracker.ui.theme.AppPrimaryBarHorizontalPadding
 import com.fastingtracker.ui.theme.AppPrimaryBarHeight
@@ -132,8 +130,7 @@ fun HomeScreen(
 
     var showPlanSheet by remember { mutableStateOf(false) }
     var pendingDeletePlan by remember { mutableStateOf<Plan?>(null) }
-    var showStartTimeSheet by remember { mutableStateOf(false) }
-    var isAdjustingNewFast by remember { mutableStateOf(false) }
+    var editingStartTime by remember { mutableStateOf<Instant?>(null) }
     var showEndFastSheet by remember { mutableStateOf(false) }
     var showTimelineSheet by remember { mutableStateOf(false) }
     var completionSummary by remember { mutableStateOf<CompletionSummary?>(null) }
@@ -303,8 +300,7 @@ fun HomeScreen(
                         selectedMilestoneHours = if (selectedMilestoneHours == hrs) null else hrs
                     },
                     onLeftCardClick = {
-                        isAdjustingNewFast = false
-                        showStartTimeSheet = true
+                        editingStartTime = p.startTime
                     },
                     onPrimaryAction = { showEndFastSheet = true }
                 )
@@ -382,33 +378,15 @@ fun HomeScreen(
         )
     }
 
-    // 3. Start Time Adjust Sheet (Quick Chips + M3 Date/Time Picker)
-    if (showStartTimeSheet) {
-        val currentStart = (uiState as? HomeUiState.ActiveFasting)?.progress?.startTime ?: Instant.now()
-        val selectedPlanId = when (val s = uiState) {
-            is HomeUiState.Idle -> s.selectedPlan?.id ?: s.plans.firstOrNull()?.id ?: 1L
-            is HomeUiState.ActiveFasting -> s.selectedPlan?.id ?: 1L
-            else -> 1L
-        }
-        StartTimeAdjustSheet(
-            initialInstant = currentStart,
-            onQuickOffsetSelected = { offsetMinutes ->
-                showStartTimeSheet = false
-                if (isAdjustingNewFast) {
-                    viewModel.onStartFasting(selectedPlanId, offsetMinutes)
-                } else {
-                    viewModel.onUpdateActiveStartTime(Instant.now().minusSeconds(offsetMinutes * 60L))
-                }
+    // 3. Exact Start Time Picker (hosted at top level so confirm always fires)
+    editingStartTime?.let { initialStart ->
+        KetoneDateTimePickerDialog(
+            initialInstant = initialStart,
+            onConfirm = { picked ->
+                editingStartTime = null
+                viewModel.onUpdateActiveStartTime(picked)
             },
-            onExactInstantSelected = { instant ->
-                showStartTimeSheet = false
-                if (isAdjustingNewFast) {
-                    viewModel.onStartFastingAt(selectedPlanId, instant)
-                } else {
-                    viewModel.onUpdateActiveStartTime(instant)
-                }
-            },
-            onDismiss = { showStartTimeSheet = false }
+            onDismiss = { editingStartTime = null }
         )
     }
 
@@ -536,7 +514,7 @@ private fun TimerScreenBody(
                             .align(Alignment.Center)
                             .padding(horizontal = 24.dp),
                         style = MaterialTheme.typography.titleSmall,
-                        color = resolved.mainText
+                        color = resolved.pillText
                     )
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
@@ -544,7 +522,7 @@ private fun TimerScreenBody(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
                             .size(18.dp),
-                        tint = resolved.suggestionText
+                        tint = resolved.pillText
                     )
                 }
             }
@@ -1336,114 +1314,6 @@ private fun CompletionSummarySheet(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun StartTimeAdjustSheet(
-    initialInstant: Instant,
-    onQuickOffsetSelected: (Long) -> Unit,
-    onExactInstantSelected: (Instant) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val studio = LocalThemeStudioConfig.current
-    val resolved = LocalResolvedThemeColors.current
-    var showDateTimePicker by remember { mutableStateOf(false) }
-    val buttonShape = RoundedCornerShape(studio.buttonCornerDp.dp)
-    val buttonBorder = if (studio.buttonBorderDp > 0f) {
-        BorderStroke(studio.buttonBorderDp.dp, resolved.border)
-    } else {
-        null
-    }
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(
-            topStart = studio.sheetCornerDp.dp,
-            topEnd = studio.sheetCornerDp.dp
-        ),
-        containerColor = resolved.card
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.adjust_start_sheet_title),
-                style = MaterialTheme.typography.titleLarge,
-                color = resolved.cardHeaderText
-            )
-
-            val quickOptions = listOf(
-                0L to R.string.quick_now,
-                30L to R.string.quick_30m_ago,
-                60L to R.string.quick_1h_ago,
-                120L to R.string.quick_2h_ago
-            )
-            quickOptions.chunked(2).forEach { pair ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    pair.forEach { (mins, labelRes) ->
-                        OutlinedButton(
-                            onClick = { onQuickOffsetSelected(mins) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(AppPrimaryBarHeight),
-                            shape = buttonShape,
-                            border = buttonBorder,
-                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp)
-                        ) {
-                            Text(
-                                text = stringResource(labelRes),
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                softWrap = false,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                }
-            }
-
-            Button(
-                onClick = { showDateTimePicker = true },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(AppPrimaryBarHeight),
-                shape = buttonShape,
-                border = buttonBorder,
-                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp)
-            ) {
-                Icon(Icons.Rounded.Schedule, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.pick_exact_time),
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    softWrap = false,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
-    }
-
-    if (showDateTimePicker) {
-        DateTimePickerFlow(
-            initialInstant = initialInstant,
-            onConfirm = { picked ->
-                showDateTimePicker = false
-                onExactInstantSelected(picked)
-            },
-            onDismiss = { showDateTimePicker = false }
-        )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
 private fun EndFastConfirmationSheet(
     progress: com.fastingtracker.domain.usecase.statistics.FastingProgress,
     onConfirmEnd: (Instant, Int?, String?) -> Unit,
@@ -1476,11 +1346,6 @@ private fun EndFastConfirmationSheet(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             if (isUnderOneHour) {
-                Text(
-                    text = stringResource(R.string.end_fast_short_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.error
-                )
                 Text(
                     text = stringResource(R.string.end_fast_short_desc, formatHM(elapsedSeconds)),
                     style = MaterialTheme.typography.bodyMedium,
@@ -1585,7 +1450,7 @@ private fun EndFastConfirmationSheet(
     }
 
     if (showEndPicker) {
-        DateTimePickerFlow(
+        KetoneDateTimePickerDialog(
             initialInstant = endTime,
             onConfirm = { picked ->
                 endTime = picked

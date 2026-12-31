@@ -117,13 +117,25 @@ class HomeViewModel @Inject constructor(
     }
 
     fun onStartFastingAt(planId: Long, startTime: Instant) {
-        val offsetMins = Duration.between(startTime, Instant.now()).toMinutes().coerceAtLeast(0L)
-        onStartFasting(planId = planId, startOffsetMinutes = offsetMins)
+        viewModelScope.launch {
+            val now = Instant.now()
+            val sanitizedStart = if (startTime.isAfter(now)) now else startTime
+            val result = coordinator.startFast(planId = planId, startOffsetMinutes = 0L)
+            result.onSuccess {
+                coordinator.updateActiveStartTime(sanitizedStart).onFailure { e ->
+                    _effects.send(HomeEffect.ShowError(e.message ?: "Invalid start time"))
+                }
+            }.onFailure { e ->
+                _effects.send(HomeEffect.ShowError(e.message ?: "Failed to start fast"))
+            }
+        }
     }
 
     fun onUpdateActiveStartTime(newStartTime: Instant) {
         viewModelScope.launch {
-            coordinator.updateActiveStartTime(newStartTime).onFailure { e ->
+            val now = Instant.now()
+            val sanitizedStart = if (newStartTime.isAfter(now)) now else newStartTime
+            coordinator.updateActiveStartTime(sanitizedStart).onFailure { e ->
                 _effects.send(HomeEffect.ShowError(e.message ?: "Invalid start time"))
             }
         }

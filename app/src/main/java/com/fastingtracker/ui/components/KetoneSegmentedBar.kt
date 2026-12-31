@@ -60,8 +60,8 @@ fun KetoneSegmentedBar(
 
     val outerShape = RoundedCornerShape(studio.segmentedCornerDp.dp)
     val activeContainer = resolved.segmentedActive
-    val activeContent = resolved.buttonText
-    val inactiveContent = resolved.mainText
+    val activeContent = resolved.segmentedActiveText
+    val inactiveContent = resolved.segmentedInactiveText
     val dividerColor = resolved.border
     val settleSpring = remember { spring<Float>(dampingRatio = 0.82f, stiffness = 520f) }
 
