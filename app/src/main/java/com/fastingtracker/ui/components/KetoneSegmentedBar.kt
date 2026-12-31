@@ -20,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -66,6 +67,8 @@ fun KetoneSegmentedBar(
     val settleSpring = remember { spring<Float>(dampingRatio = 0.82f, stiffness = 520f) }
 
     var isScrubbing by remember { mutableStateOf(false) }
+    var snapFromDrag by remember { mutableStateOf(false) }
+    var dragX by remember { mutableFloatStateOf(0f) }
 
     BoxWithConstraints(
         modifier = modifier
@@ -94,6 +97,10 @@ fun KetoneSegmentedBar(
 
         LaunchedEffect(selectedIndex, segmentWidthPx, isScrubbing) {
             if (!isScrubbing) {
+                if (snapFromDrag) {
+                    thumbX.snapTo(dragX)
+                    snapFromDrag = false
+                }
                 thumbX.animateTo(
                     targetValue = selectedIndex.coerceIn(0, count - 1) * segmentWidthPx,
                     animationSpec = settleSpring
@@ -128,7 +135,9 @@ fun KetoneSegmentedBar(
                     .align(Alignment.CenterStart)
                     .width(segmentWidth)
                     .fillMaxHeight()
-                    .graphicsLayer { translationX = thumbX.value }
+                    .graphicsLayer {
+                        translationX = if (isScrubbing) dragX else thumbX.value
+                    }
                     .background(activeContainer)
             )
         }
@@ -204,7 +213,7 @@ fun KetoneSegmentedBar(
                                     change.consume()
                                     val thumbLeft = (change.position.x - segPx / 2f)
                                         .coerceIn(0f, maxX)
-                                    thumbX.snapTo(thumbLeft)
+                                    dragX = thumbLeft
                                     val hovered = (change.position.x / segPx)
                                         .toInt()
                                         .coerceIn(0, count - 1)
@@ -217,6 +226,7 @@ fun KetoneSegmentedBar(
                             }
                         } finally {
                             if (dragging) {
+                                snapFromDrag = true
                                 isScrubbing = false
                             }
                         }
