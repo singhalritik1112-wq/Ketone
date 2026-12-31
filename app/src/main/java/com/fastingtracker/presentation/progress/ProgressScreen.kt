@@ -96,6 +96,7 @@ import com.fastingtracker.presentation.components.FastingVisuals
 import com.fastingtracker.presentation.share.ShareCardPeekDialog
 import com.fastingtracker.presentation.share.ShareCardPreviewSheet
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
+import com.fastingtracker.ui.theme.AppPrimaryBarHorizontalPadding
 import com.fastingtracker.ui.theme.AppPrimaryBarHeight
 import com.fastingtracker.ui.theme.LocalFastingColors
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
@@ -193,8 +194,8 @@ fun ProgressScreen(
                         .padding(padding)
                         .navigationBarsPadding(),
                     contentPadding = PaddingValues(
-                        start = 20.dp,
-                        end = 20.dp,
+                        start = AppPrimaryBarHorizontalPadding,
+                        end = AppPrimaryBarHorizontalPadding,
                         top = 16.dp,
                         bottom = AppFloatingBarClearance + 16.dp
                     ),
@@ -1183,7 +1184,6 @@ private fun HistoryRowCard(
     val mins = duration.toMinutes() % 60
     val dateStr = startZdt.format(HistoryDateFormatter)
     val timeRange = "${startZdt.format(HistoryTimeFormatter)} → ${endZdt.format(HistoryTimeFormatter)}"
-    val moodOption = FastingVisuals.moodOption(session.mood)
 
     Surface(
         modifier = Modifier
@@ -1233,23 +1233,9 @@ private fun HistoryRowCard(
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         )
                     }
-                    if (moodOption != null) {
-                        Icon(
-                            painter = painterResource(moodOption.iconRes),
-                            contentDescription = stringResource(moodOption.labelRes),
-                            modifier = Modifier.size(16.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
                 }
                 Text(
-                    text = buildString {
-                        append(timeRange)
-                        if (!session.notes.isNullOrBlank()) {
-                            append(" · ")
-                            append(session.notes)
-                        }
-                    },
+                    text = timeRange,
                     style = MaterialTheme.typography.bodySmall,
                     color = resolved.suggestionText,
                     maxLines = 1,
@@ -1465,8 +1451,8 @@ private fun SessionEditorSheet(
                             selectedPlanId,
                             startTime,
                             endTime,
-                            existingSession?.mood,
-                            existingSession?.notes?.ifBlank { null }
+                            null,
+                            null
                         )
                     },
                     modifier = Modifier
@@ -1569,7 +1555,7 @@ private fun AccentPillButton(
         onClick = onClick,
         modifier = modifier.height(height),
         shape = shape,
-        color = resolved.accent,
+        color = resolved.bigButton,
         border = if (studio.buttonBorderDp > 0f) {
             BorderStroke(studio.buttonBorderDp.dp, resolved.border)
         } else {

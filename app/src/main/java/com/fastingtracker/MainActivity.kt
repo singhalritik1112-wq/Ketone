@@ -266,8 +266,8 @@ fun MainScreen(
                 )
                 val coroutineScope = rememberCoroutineScope()
                 val slotWidth = maxWidth / 4
-                val pillWidth = (slotWidth - 4.dp).coerceAtLeast(64.dp)
-                val pillHeight = 36.dp
+                val pillWidth = (slotWidth - 18.dp).coerceIn(44.dp, 56.dp)
+                val pillHeight = 34.dp
                 val barWidthPx = with(density) { maxWidth.toPx() }
                 val pillWidthPx = with(density) { pillWidth.toPx() }
                 val currentBarWidthPx by rememberUpdatedState(barWidthPx)

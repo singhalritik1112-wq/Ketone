@@ -35,8 +35,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -54,7 +52,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -79,7 +76,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -87,7 +83,6 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -106,6 +101,7 @@ import com.fastingtracker.presentation.share.ShareCardPeekDialog
 import com.fastingtracker.presentation.share.ShareCardPreviewSheet
 import com.fastingtracker.ui.components.FastingPlansSheet
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
+import com.fastingtracker.ui.theme.AppPrimaryBarHorizontalPadding
 import com.fastingtracker.ui.theme.AppPrimaryBarHeight
 import com.fastingtracker.ui.theme.LocalFastingColors
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
@@ -416,7 +412,7 @@ fun HomeScreen(
         )
     }
 
-    // 4. End Fast Confirmation Sheet (<1h discard guard + optional Vector Mood & Note)
+    // 4. End Fast Confirmation Sheet (<1h discard guard)
     if (showEndFastSheet) {
         val activeState = uiState as? HomeUiState.ActiveFasting
         if (activeState != null) {
@@ -505,7 +501,7 @@ private fun TimerScreenBody(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = 24.dp)
+            .padding(horizontal = AppPrimaryBarHorizontalPadding)
             .navigationBarsPadding()
             .padding(bottom = AppFloatingBarClearance)
     ) {
@@ -535,7 +531,7 @@ private fun TimerScreenBody(
                         text = plan?.let { p ->
                             val eating = p.eatingHours
                             if (eating == null || eating == 0) "${p.fastingHours}:00" else p.name
-                        } ?: "16:8",
+                        } ?: "24h",
                         modifier = Modifier
                             .align(Alignment.Center)
                             .padding(horizontal = 24.dp),
@@ -924,7 +920,7 @@ private fun TimerScreenBody(
                         border = ctaBorder,
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = resolved.accent,
+                            containerColor = resolved.bigButton,
                             contentColor = resolved.buttonText
                         )
                     ) {
@@ -948,7 +944,7 @@ private fun TimerScreenBody(
                         border = ctaBorder,
                         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = resolved.accent,
+                            containerColor = resolved.bigButton,
                             contentColor = resolved.buttonText
                         )
                     ) {
@@ -1320,8 +1316,8 @@ private fun CompletionSummarySheet(
                 },
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
+                    containerColor = resolved.bigButton,
+                    contentColor = resolved.buttonText
                 )
             ) {
                 Text(
@@ -1453,14 +1449,10 @@ private fun EndFastConfirmationSheet(
     onConfirmEnd: (Instant, Int?, String?) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val fastingColors = LocalFastingColors.current
     val studio = LocalThemeStudioConfig.current
     val resolved = LocalResolvedThemeColors.current
-    val focusManager = LocalFocusManager.current
     var endTime by remember { mutableStateOf(Instant.now()) }
     var showEndPicker by remember { mutableStateOf(false) }
-    var selectedMood by remember { mutableStateOf<Int?>(null) }
-    var note by remember { mutableStateOf("") }
     val buttonShape = RoundedCornerShape(studio.buttonCornerDp.dp)
     val elapsedSeconds = Duration.between(progress.startTime, endTime).seconds.coerceAtLeast(0L)
     val isUnderOneHour = elapsedSeconds < EndFastingUseCase.MIN_SAVE_SECONDS
@@ -1518,11 +1510,6 @@ private fun EndFastConfirmationSheet(
                 }
             } else {
                 Text(
-                    text = stringResource(R.string.end_fast_confirm_title),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = resolved.cardHeaderText
-                )
-                Text(
                     text = formatHM(elapsedSeconds),
                     style = MaterialTheme.typography.displaySmall,
                     color = resolved.mainText
@@ -1531,7 +1518,9 @@ private fun EndFastConfirmationSheet(
                 // Editable End Time Row
                 Surface(
                     onClick = { showEndPicker = true },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(AppPrimaryBarHeight),
                     shape = RoundedCornerShape(studio.bentoCornerDp.dp),
                     color = resolved.bento,
                     border = if (studio.bentoBorderDp > 0f) {
@@ -1541,7 +1530,9 @@ private fun EndFastConfirmationSheet(
                     }
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 20.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1569,93 +1560,20 @@ private fun EndFastConfirmationSheet(
                     }
                 }
 
-                // Optional 5 Organic Minimal Vector Mood Chips
-                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = stringResource(R.string.mood_optional_label),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = resolved.suggestionText
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        val moodShape = RoundedCornerShape(studio.pillCornerDp.dp)
-                        FastingVisuals.MOOD_OPTIONS.forEach { moodOption ->
-                            val selected = selectedMood == moodOption.value
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clip(moodShape)
-                                    .background(if (selected) fastingColors.fastSoftBg else resolved.pill)
-                                    .border(
-                                        width = when {
-                                            selected -> 1.5.dp
-                                            studio.pillBorderDp > 0f -> studio.pillBorderDp.dp
-                                            else -> 0.dp
-                                        },
-                                        color = when {
-                                            selected -> MaterialTheme.colorScheme.primary
-                                            studio.pillBorderDp > 0f -> resolved.border
-                                            else -> Color.Transparent
-                                        },
-                                        shape = moodShape
-                                    )
-                                    .clickable { selectedMood = if (selected) null else moodOption.value }
-                                    .padding(vertical = 8.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    painter = painterResource(moodOption.iconRes),
-                                    contentDescription = stringResource(moodOption.labelRes),
-                                    modifier = Modifier.size(22.dp),
-                                    tint = if (selected) MaterialTheme.colorScheme.primary else resolved.suggestionText
-                                )
-                                Text(
-                                    text = stringResource(moodOption.labelRes),
-                                    fontSize = 10.sp,
-                                    color = if (selected) MaterialTheme.colorScheme.primary else resolved.suggestionText,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Optional 1-line note
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = { note = it },
-                    placeholder = { Text(stringResource(R.string.note_optional_placeholder)) },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     HollowCancelPill(
-                        onClick = {
-                            focusManager.clearFocus()
-                            onDismiss()
-                        },
+                        onClick = onDismiss,
                         modifier = Modifier
                             .weight(1f)
                             .height(AppPrimaryBarHeight),
                         shape = buttonShape
                     )
                     AccentPillButton(
-                        text = stringResource(R.string.save_fast),
-                        onClick = {
-                            focusManager.clearFocus()
-                            onConfirmEnd(endTime, selectedMood, note.ifBlank { null })
-                        },
+                        text = stringResource(R.string.end_fast),
+                        onClick = { onConfirmEnd(endTime, null, null) },
                         modifier = Modifier
                             .weight(1f)
                             .height(AppPrimaryBarHeight),
@@ -1780,7 +1698,7 @@ private fun AccentPillButton(
         onClick = onClick,
         modifier = modifier.height(height),
         shape = shape,
-        color = resolved.accent,
+        color = resolved.bigButton,
         border = if (studio.buttonBorderDp > 0f) {
             BorderStroke(studio.buttonBorderDp.dp, resolved.border)
         } else {

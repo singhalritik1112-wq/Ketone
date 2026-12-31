@@ -127,8 +127,8 @@ fun ThemeStudioScreen(
                 .padding(padding)
                 .navigationBarsPadding(),
             contentPadding = PaddingValues(
-                start = 20.dp,
-                end = 20.dp,
+                start = AppPrimaryBarHorizontalPadding,
+                end = AppPrimaryBarHorizontalPadding,
                 top = 16.dp,
                 bottom = AppFloatingBarClearance + 16.dp
             ),
@@ -293,6 +293,12 @@ private fun colorSlotLabel(slot: ThemeColorSlot): String = when (slot) {
     ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> "Tab Inactive"
     ThemeColorSlot.BENTO_TEXT -> "Bento Text"
     ThemeColorSlot.BUTTON_TEXT -> "Button Text"
+    ThemeColorSlot.BIG_BUTTON -> "Big Button"
+    ThemeColorSlot.SEGMENTED_ACTIVE -> "Seg Active"
+    ThemeColorSlot.SEGMENTED_INACTIVE -> "Seg Inactive"
+    ThemeColorSlot.SWITCH_ACTIVE_TRACK -> "Switch On"
+    ThemeColorSlot.SWITCH_INACTIVE_TRACK -> "Switch Off"
+    ThemeColorSlot.SWITCH_KNOB -> "Switch Knob"
     else -> stringResource(themeColorSlotLabelRes(slot))
 }
 
@@ -353,7 +359,7 @@ private fun SolidActionPill(
             .height(height)
             .alpha(if (enabled) 1f else 0.45f),
         shape = shape,
-        color = resolved.accent,
+        color = resolved.bigButton,
         border = if (studio.buttonBorderDp > 0f) {
             BorderStroke(studio.buttonBorderDp.dp, resolved.border)
         } else {
@@ -411,7 +417,7 @@ private fun AppearanceCard(
             KetoneSectionHeader(text = stringResource(R.string.settings_appearance))
             Spacer(modifier = Modifier.height(12.dp))
             KetoneSegmentedBar(
-                options = listOf("System", "Light", "Dark", "Extra Dark"),
+                options = listOf("System", "Light", "Dark", "OLED"),
                 selectedIndex = selectedIndex,
                 onSelect = onThemeSelected,
                 modifier = Modifier.fillMaxWidth()
@@ -433,7 +439,8 @@ private fun AppearanceCard(
                         checked = studio.dynamicColorEnabled,
                         onCheckedChange = { enabled ->
                             ThemeStudioStore.setDynamicColor(context, enabled)
-                        }
+                        },
+                        colors = ketoneSwitchColors()
                     )
                 }
             }
@@ -488,9 +495,15 @@ private fun ColorsCategory(
     ) {
         Column(modifier = Modifier.padding(vertical = 16.dp)) {
             SwatchSection(
-                title = "ACCENT & CHROME",
+                title = "ACCENT & CONTROLS",
                 items = listOf(
                     ThemeColorSlot.ACCENT to "Accent",
+                    ThemeColorSlot.BIG_BUTTON to "Big Button",
+                    ThemeColorSlot.SEGMENTED_ACTIVE to "Seg Active",
+                    ThemeColorSlot.SEGMENTED_INACTIVE to "Seg Inactive",
+                    ThemeColorSlot.SWITCH_ACTIVE_TRACK to "Switch On",
+                    ThemeColorSlot.SWITCH_INACTIVE_TRACK to "Switch Off",
+                    ThemeColorSlot.SWITCH_KNOB to "Switch Knob",
                     ThemeColorSlot.RING_TRACK to "Ring Track",
                     ThemeColorSlot.BORDER to "Borders"
                 ),
@@ -642,7 +655,7 @@ private fun CornersCategory(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StudioGroupCard(title = stringResource(R.string.studio_group_containers)) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(ThemeCornerSlot.CARD, ThemeCornerSlot.BENTO, ThemeCornerSlot.SHEET).forEach { slot ->
                     CornerStepperRow(
                         label = stringResource(themeCornerSlotLabelRes(slot)),
@@ -659,7 +672,7 @@ private fun CornersCategory(
             }
         }
         StudioGroupCard(title = stringResource(R.string.studio_group_controls)) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(
                     ThemeCornerSlot.BUTTON,
                     ThemeCornerSlot.PILL,
@@ -743,7 +756,8 @@ private fun CornerStepperRow(
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
                 color = resolved.mainText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -770,7 +784,7 @@ private fun BordersCategory(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StudioGroupCard(title = stringResource(R.string.studio_group_containers)) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(ThemeBorderSlot.CARD, ThemeBorderSlot.BENTO).forEach { slot ->
                     BorderStepperRow(
                         label = stringResource(themeBorderSlotLabelRes(slot)),
@@ -786,7 +800,7 @@ private fun BordersCategory(
             }
         }
         StudioGroupCard(title = stringResource(R.string.studio_group_controls)) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(
                     ThemeBorderSlot.BUTTON,
                     ThemeBorderSlot.PILL,
@@ -848,7 +862,8 @@ private fun BorderStepperRow(
             )
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyMedium,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
                 color = resolved.mainText,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -1365,6 +1380,12 @@ private fun themeSlotColor(slot: ThemeColorSlot, resolved: ResolvedThemeColors):
     ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> resolved.bottomBarInactiveIcon
     ThemeColorSlot.BENTO_TEXT -> resolved.bentoText
     ThemeColorSlot.BUTTON_TEXT -> resolved.buttonText
+    ThemeColorSlot.BIG_BUTTON -> resolved.bigButton
+    ThemeColorSlot.SEGMENTED_ACTIVE -> resolved.segmentedActive
+    ThemeColorSlot.SEGMENTED_INACTIVE -> resolved.segmentedInactive
+    ThemeColorSlot.SWITCH_ACTIVE_TRACK -> resolved.switchActiveTrack
+    ThemeColorSlot.SWITCH_INACTIVE_TRACK -> resolved.switchInactiveTrack
+    ThemeColorSlot.SWITCH_KNOB -> resolved.switchKnob
 }
 
 private fun themeColorSlotLabelRes(slot: ThemeColorSlot): Int = when (slot) {
@@ -1383,6 +1404,12 @@ private fun themeColorSlotLabelRes(slot: ThemeColorSlot): Int = when (slot) {
     ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> R.string.studio_label_accent
     ThemeColorSlot.BENTO_TEXT -> R.string.studio_label_main_text
     ThemeColorSlot.BUTTON_TEXT -> R.string.studio_label_main_text
+    ThemeColorSlot.BIG_BUTTON -> R.string.studio_label_accent
+    ThemeColorSlot.SEGMENTED_ACTIVE -> R.string.studio_label_accent
+    ThemeColorSlot.SEGMENTED_INACTIVE -> R.string.studio_label_cards
+    ThemeColorSlot.SWITCH_ACTIVE_TRACK -> R.string.studio_label_accent
+    ThemeColorSlot.SWITCH_INACTIVE_TRACK -> R.string.studio_label_pills
+    ThemeColorSlot.SWITCH_KNOB -> R.string.studio_label_cards
 }
 
 private fun themeBorderSlotLabelRes(slot: ThemeBorderSlot): Int = when (slot) {

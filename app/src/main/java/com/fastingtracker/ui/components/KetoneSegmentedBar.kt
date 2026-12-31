@@ -59,7 +59,7 @@ fun KetoneSegmentedBar(
     val count = options.size
 
     val outerShape = RoundedCornerShape(studio.segmentedCornerDp.dp)
-    val activeContainer = resolved.accent
+    val activeContainer = resolved.segmentedActive
     val activeContent = resolved.buttonText
     val inactiveContent = resolved.mainText
     val dividerColor = resolved.border
@@ -73,7 +73,7 @@ fun KetoneSegmentedBar(
         modifier = modifier
             .height(40.dp)
             .clip(outerShape)
-            .background(resolved.card)
+            .background(resolved.segmentedInactive)
             .then(
                 if (studio.segmentedBorderDp > 0f) {
                     Modifier.border(

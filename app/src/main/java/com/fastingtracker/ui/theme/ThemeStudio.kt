@@ -1,6 +1,8 @@
 package com.fastingtracker.ui.theme
 
 import android.content.Context
+import androidx.compose.material3.SwitchColors
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -35,7 +37,13 @@ enum class ThemeColorSlot(val prefKey: String) {
     BOTTOM_BAR_ACTIVE_ICON("bottomBarActiveIconHex"),
     BOTTOM_BAR_INACTIVE_ICON("bottomBarInactiveIconHex"),
     BENTO_TEXT("bentoTextHex"),
-    BUTTON_TEXT("buttonTextHex")
+    BUTTON_TEXT("buttonTextHex"),
+    BIG_BUTTON("bigButtonHex"),
+    SEGMENTED_ACTIVE("segmentedActiveHex"),
+    SEGMENTED_INACTIVE("segmentedInactiveHex"),
+    SWITCH_ACTIVE_TRACK("switchActiveTrackHex"),
+    SWITCH_INACTIVE_TRACK("switchInactiveTrackHex"),
+    SWITCH_KNOB("switchKnobHex")
 }
 
 enum class ThemeBorderSlot(val prefKey: String) {
@@ -76,6 +84,12 @@ data class ThemeStudioConfig(
     val bottomBarInactiveIconHex: String? = null,
     val bentoTextHex: String? = null,
     val buttonTextHex: String? = null,
+    val bigButtonHex: String? = null,
+    val segmentedActiveHex: String? = null,
+    val segmentedInactiveHex: String? = null,
+    val switchActiveTrackHex: String? = null,
+    val switchInactiveTrackHex: String? = null,
+    val switchKnobHex: String? = null,
     val cardBorderDp: Float = 1f,
     val buttonBorderDp: Float = 0f,
     val pillBorderDp: Float = 0.5f,
@@ -100,6 +114,9 @@ data class ThemeStudioConfig(
                 ringTrackHex != null || borderHex != null ||
                 bottomBarActiveIconHex != null || bottomBarInactiveIconHex != null ||
                 bentoTextHex != null || buttonTextHex != null ||
+                bigButtonHex != null || segmentedActiveHex != null ||
+                segmentedInactiveHex != null || switchActiveTrackHex != null ||
+                switchInactiveTrackHex != null || switchKnobHex != null ||
                 extraDarkEnabled != defaults.extraDarkEnabled ||
                 cardBorderDp != defaults.cardBorderDp ||
                 buttonBorderDp != defaults.buttonBorderDp ||
@@ -132,6 +149,12 @@ data class ThemeStudioConfig(
         ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> bottomBarInactiveIconHex
         ThemeColorSlot.BENTO_TEXT -> bentoTextHex
         ThemeColorSlot.BUTTON_TEXT -> buttonTextHex
+        ThemeColorSlot.BIG_BUTTON -> bigButtonHex
+        ThemeColorSlot.SEGMENTED_ACTIVE -> segmentedActiveHex
+        ThemeColorSlot.SEGMENTED_INACTIVE -> segmentedInactiveHex
+        ThemeColorSlot.SWITCH_ACTIVE_TRACK -> switchActiveTrackHex
+        ThemeColorSlot.SWITCH_INACTIVE_TRACK -> switchInactiveTrackHex
+        ThemeColorSlot.SWITCH_KNOB -> switchKnobHex
     }
 
     fun withColorSlot(slot: ThemeColorSlot, hex: String?): ThemeStudioConfig = when (slot) {
@@ -150,6 +173,12 @@ data class ThemeStudioConfig(
         ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> copy(bottomBarInactiveIconHex = hex)
         ThemeColorSlot.BENTO_TEXT -> copy(bentoTextHex = hex)
         ThemeColorSlot.BUTTON_TEXT -> copy(buttonTextHex = hex)
+        ThemeColorSlot.BIG_BUTTON -> copy(bigButtonHex = hex)
+        ThemeColorSlot.SEGMENTED_ACTIVE -> copy(segmentedActiveHex = hex)
+        ThemeColorSlot.SEGMENTED_INACTIVE -> copy(segmentedInactiveHex = hex)
+        ThemeColorSlot.SWITCH_ACTIVE_TRACK -> copy(switchActiveTrackHex = hex)
+        ThemeColorSlot.SWITCH_INACTIVE_TRACK -> copy(switchInactiveTrackHex = hex)
+        ThemeColorSlot.SWITCH_KNOB -> copy(switchKnobHex = hex)
     }
 
     fun borderDpFor(slot: ThemeBorderSlot): Float = when (slot) {
@@ -206,6 +235,12 @@ data class ResolvedThemeColors(
     val border: Color,
     val bentoText: Color,
     val buttonText: Color,
+    val bigButton: Color,
+    val segmentedActive: Color,
+    val segmentedInactive: Color,
+    val switchActiveTrack: Color,
+    val switchInactiveTrack: Color,
+    val switchKnob: Color,
     val bottomBarActiveIcon: Color,
     val bottomBarInactiveIcon: Color
 )
@@ -258,6 +293,24 @@ internal fun resolveThemeColors(dark: Boolean, config: ThemeStudioConfig): Resol
     } else {
         Color.White
     }
+    val bigButton = override(config.bigButtonHex) ?: accent
+    val segmentedActive = override(config.segmentedActiveHex) ?: accent
+    val segmentedInactive = override(config.segmentedInactiveHex) ?: when {
+        isExtraDark -> Color(0xFF1E1E24)
+        dark -> Color(0xFF222226)
+        else -> card
+    }
+    val switchActiveTrack = override(config.switchActiveTrackHex) ?: accent
+    val switchInactiveTrack = override(config.switchInactiveTrackHex) ?: when {
+        isExtraDark -> Color(0xFF24242C)
+        dark -> Color(0xFF34343C)
+        else -> Color(0xFFD4D4DA)
+    }
+    val switchKnob = override(config.switchKnobHex) ?: if (isExtraDark || dark) {
+        Color(0xFFD4D4DC)
+    } else {
+        Color.White
+    }
     val bottomBarActiveIcon = override(config.bottomBarActiveIconHex) ?: accent
     val bottomBarInactiveIcon = override(config.bottomBarInactiveIconHex) ?: suggestionText
     return ResolvedThemeColors(
@@ -274,6 +327,12 @@ internal fun resolveThemeColors(dark: Boolean, config: ThemeStudioConfig): Resol
         border = border,
         bentoText = bentoText,
         buttonText = buttonText,
+        bigButton = bigButton,
+        segmentedActive = segmentedActive,
+        segmentedInactive = segmentedInactive,
+        switchActiveTrack = switchActiveTrack,
+        switchInactiveTrack = switchInactiveTrack,
+        switchKnob = switchKnob,
         bottomBarActiveIcon = bottomBarActiveIcon,
         bottomBarInactiveIcon = bottomBarInactiveIcon
     )
@@ -293,6 +352,12 @@ private val DefaultResolvedLightColors = ResolvedThemeColors(
     border = Color(0xFFE2E2E7),
     bentoText = Color(0xFF111113),
     buttonText = Color.White,
+    bigButton = Color(0xFF000000),
+    segmentedActive = Color(0xFF000000),
+    segmentedInactive = Color(0xFFFFFFFF),
+    switchActiveTrack = Color(0xFF000000),
+    switchInactiveTrack = Color(0xFFD4D4DA),
+    switchKnob = Color.White,
     bottomBarActiveIcon = Color(0xFF000000),
     bottomBarInactiveIcon = Color(0xFF636369)
 )
@@ -310,6 +375,25 @@ fun KetoneSectionHeader(text: String, modifier: Modifier = Modifier) {
         letterSpacing = 0.8.sp,
         color = resolved.cardHeaderText,
         modifier = modifier
+    )
+}
+
+@Composable
+fun ketoneSwitchColors(): SwitchColors {
+    val resolved = LocalResolvedThemeColors.current
+    return SwitchDefaults.colors(
+        checkedThumbColor = resolved.switchKnob,
+        checkedTrackColor = resolved.switchActiveTrack,
+        checkedBorderColor = resolved.border,
+        uncheckedThumbColor = resolved.switchKnob,
+        uncheckedTrackColor = resolved.switchInactiveTrack,
+        uncheckedBorderColor = resolved.border,
+        disabledCheckedThumbColor = resolved.switchKnob.copy(alpha = 0.6f),
+        disabledCheckedTrackColor = resolved.switchActiveTrack.copy(alpha = 0.45f),
+        disabledCheckedBorderColor = resolved.border.copy(alpha = 0.5f),
+        disabledUncheckedThumbColor = resolved.switchKnob.copy(alpha = 0.6f),
+        disabledUncheckedTrackColor = resolved.switchInactiveTrack.copy(alpha = 0.45f),
+        disabledUncheckedBorderColor = resolved.border.copy(alpha = 0.5f)
     )
 }
 
@@ -375,6 +459,12 @@ object ThemeStudioStore {
             bottomBarInactiveIconHex = readHex(ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON),
             bentoTextHex = readHex(ThemeColorSlot.BENTO_TEXT),
             buttonTextHex = readHex(ThemeColorSlot.BUTTON_TEXT),
+            bigButtonHex = readHex(ThemeColorSlot.BIG_BUTTON),
+            segmentedActiveHex = readHex(ThemeColorSlot.SEGMENTED_ACTIVE),
+            segmentedInactiveHex = readHex(ThemeColorSlot.SEGMENTED_INACTIVE),
+            switchActiveTrackHex = readHex(ThemeColorSlot.SWITCH_ACTIVE_TRACK),
+            switchInactiveTrackHex = readHex(ThemeColorSlot.SWITCH_INACTIVE_TRACK),
+            switchKnobHex = readHex(ThemeColorSlot.SWITCH_KNOB),
             cardBorderDp = readBorder(ThemeBorderSlot.CARD),
             buttonBorderDp = readBorder(ThemeBorderSlot.BUTTON),
             pillBorderDp = readBorder(ThemeBorderSlot.PILL),
@@ -482,7 +572,13 @@ object ThemeStudioStore {
             bottomBarActiveIconHex = live.bottomBarActiveIcon.toHexRgb(),
             bottomBarInactiveIconHex = live.bottomBarInactiveIcon.toHexRgb(),
             bentoTextHex = live.bentoText.toHexRgb(),
-            buttonTextHex = live.buttonText.toHexRgb()
+            buttonTextHex = live.buttonText.toHexRgb(),
+            bigButtonHex = live.bigButton.toHexRgb(),
+            segmentedActiveHex = live.segmentedActive.toHexRgb(),
+            segmentedInactiveHex = live.segmentedInactive.toHexRgb(),
+            switchActiveTrackHex = live.switchActiveTrack.toHexRgb(),
+            switchInactiveTrackHex = live.switchInactiveTrack.toHexRgb(),
+            switchKnobHex = live.switchKnob.toHexRgb()
         )
         val editor = prefs(context).edit()
         editor.putBoolean(KEY_DYNAMIC, false)

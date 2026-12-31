@@ -53,9 +53,11 @@ import com.fastingtracker.R
 import com.fastingtracker.domain.model.NotificationType
 import com.fastingtracker.domain.util.EatingWindowReminderCalculator
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
+import com.fastingtracker.ui.theme.AppPrimaryBarHorizontalPadding
 import com.fastingtracker.ui.theme.KetoneSectionHeader
 import com.fastingtracker.ui.theme.LocalFastingColors
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
+import com.fastingtracker.ui.theme.ketoneSwitchColors
 import com.fastingtracker.ui.theme.LocalThemeStudioConfig
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -113,8 +115,8 @@ fun SettingsScreen(
                     .padding(padding)
                     .navigationBarsPadding(),
                 contentPadding = PaddingValues(
-                    start = 20.dp,
-                    end = 20.dp,
+                    start = AppPrimaryBarHorizontalPadding,
+                    end = AppPrimaryBarHorizontalPadding,
                     top = 16.dp,
                     bottom = AppFloatingBarClearance + 16.dp
                 ),
@@ -251,7 +253,7 @@ private fun DataActionBar(
             .fillMaxWidth()
             .height(40.dp)
             .clip(shape)
-            .background(resolved.card)
+            .background(resolved.segmentedInactive)
             .then(
                 if (studio.segmentedBorderDp > 0f) {
                     Modifier.border(
@@ -268,12 +270,13 @@ private fun DataActionBar(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
+                .background(resolved.segmentedActive)
                 .clickable(onClick = onPrimaryClick),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = primaryLabel,
-                color = resolved.mainText,
+                color = resolved.buttonText,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Medium,
                 maxLines = 1,
@@ -361,6 +364,11 @@ private fun ToggleRow(
                 )
             }
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange, enabled = enabled)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            colors = ketoneSwitchColors()
+        )
     }
 }

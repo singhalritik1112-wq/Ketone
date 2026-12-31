@@ -131,6 +131,12 @@ fun FastingTrackerTheme(
                     border = Color(0xFF2A2A32),
                     bentoText = Color(0xFFF5F5F7),
                     buttonText = contrastingOn(dynamicScheme.primary),
+                    bigButton = dynamicScheme.primary,
+                    segmentedActive = dynamicScheme.primary,
+                    segmentedInactive = Color(0xFF1E1E24),
+                    switchActiveTrack = dynamicScheme.primary,
+                    switchInactiveTrack = Color(0xFF24242C),
+                    switchKnob = Color(0xFFD4D4DC),
                     bottomBarActiveIcon = dynamicScheme.primary,
                     bottomBarInactiveIcon = Color(0xFF9E9EA8)
                 )
@@ -149,6 +155,12 @@ fun FastingTrackerTheme(
                     border = dynamicScheme.outlineVariant,
                     bentoText = dynamicScheme.onSurface,
                     buttonText = contrastingOn(dynamicScheme.primary),
+                    bigButton = dynamicScheme.primary,
+                    segmentedActive = dynamicScheme.primary,
+                    segmentedInactive = dynamicScheme.surfaceContainerHigh,
+                    switchActiveTrack = dynamicScheme.primary,
+                    switchInactiveTrack = if (darkTheme) Color(0xFF34343C) else Color(0xFFD4D4DA),
+                    switchKnob = if (darkTheme) Color(0xFFD4D4DC) else Color.White,
                     bottomBarActiveIcon = dynamicScheme.primary,
                     bottomBarInactiveIcon = dynamicScheme.onSurfaceVariant
                 )

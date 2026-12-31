@@ -117,11 +117,11 @@ abstract class AppDatabase : RoomDatabase() {
         if (planDao().getAll().isNotEmpty()) return@withLock
         val now = Instant.now()
         val defaultPlans = listOf(
-            PlanEntity(id = 1L, name = "16:8", planType = PlanType.DAILY, fastingHours = 16, eatingHours = 8, isDefault = true, createdAt = now, updatedAt = now),
+            PlanEntity(id = 1L, name = "24h", planType = PlanType.TARGET, fastingHours = 24, eatingHours = null, isDefault = true, createdAt = now, updatedAt = now),
             PlanEntity(id = 2L, name = "18:6", planType = PlanType.DAILY, fastingHours = 18, eatingHours = 6, isDefault = true, createdAt = now, updatedAt = now),
             PlanEntity(id = 3L, name = "20:4", planType = PlanType.DAILY, fastingHours = 20, eatingHours = 4, isDefault = true, createdAt = now, updatedAt = now),
             PlanEntity(id = 4L, name = "14:10", planType = PlanType.DAILY, fastingHours = 14, eatingHours = 10, isDefault = true, createdAt = now, updatedAt = now),
-            PlanEntity(id = 5L, name = "24h", planType = PlanType.TARGET, fastingHours = 24, eatingHours = null, isDefault = true, createdAt = now, updatedAt = now),
+            PlanEntity(id = 5L, name = "16:8", planType = PlanType.DAILY, fastingHours = 16, eatingHours = 8, isDefault = true, createdAt = now, updatedAt = now),
             PlanEntity(id = 6L, name = "48h", planType = PlanType.TARGET, fastingHours = 48, eatingHours = null, isDefault = true, createdAt = now, updatedAt = now),
             PlanEntity(id = 7L, name = "72h", planType = PlanType.TARGET, fastingHours = 72, eatingHours = null, isDefault = true, createdAt = now, updatedAt = now)
         )

@@ -263,7 +263,7 @@ private fun EmptyPlansCard(
                         .fillMaxWidth()
                         .height(AppPrimaryBarHeight),
                     shape = RoundedCornerShape(studio.buttonCornerDp.dp),
-                    color = resolved.accent,
+                    color = resolved.bigButton,
                     border = if (studio.buttonBorderDp > 0f) {
                         BorderStroke(studio.buttonBorderDp.dp, resolved.border)
                     } else {
@@ -734,7 +734,7 @@ private fun PlanBuilderContent(
             },
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = resolved.accent,
+                containerColor = resolved.bigButton,
                 contentColor = resolved.buttonText
             )
         ) {

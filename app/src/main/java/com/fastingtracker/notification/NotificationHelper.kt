@@ -413,14 +413,36 @@ class NotificationHelper @Inject constructor(
         val title = context.getString(R.string.notif_milestone_title_format, milestoneLabel(milestone))
         val desc = milestoneDescription(milestone)
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_MILESTONE)
-            .setSmallIcon(milestoneIconRes(milestone))
-            .setContentTitle(title)
-            .setContentText(desc)
-            .setContentIntent(contentIntent)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .build()
+        val shortCriticalLabel = "${milestone.hours}h"
+        val notification = if (Build.VERSION.SDK_INT >= 36) {
+            Notification.Builder(context, CHANNEL_MILESTONE)
+                .setSmallIcon(milestoneIconRes(milestone))
+                .setContentTitle(title)
+                .setContentText(desc)
+                .setContentIntent(contentIntent)
+                .setOngoing(true)
+                .setOnlyAlertOnce(false)
+                .setAutoCancel(true)
+                .setColorized(false)
+                .setShortCriticalText(shortCriticalLabel)
+                .setTimeoutAfter(30_000L)
+                .addExtras(
+                    Bundle().apply { putBoolean("android.requestPromotedOngoing", true) }
+                )
+                .build()
+        } else {
+            NotificationCompat.Builder(context, CHANNEL_MILESTONE)
+                .setSmallIcon(milestoneIconRes(milestone))
+                .setContentTitle(title)
+                .setContentText(desc)
+                .setContentIntent(contentIntent)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true)
+                .setOnlyAlertOnce(false)
+                .setColorized(false)
+                .setTimeoutAfter(30_000L)
+                .build()
+        }
 
         notificationManager.notify(NOTIFICATION_ID_MILESTONE + milestone.hours, notification)
     }

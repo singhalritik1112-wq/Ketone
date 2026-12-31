@@ -358,7 +358,7 @@ private fun PeekMenuRow(
  * - Header: Done | Share Card | 3:4 / 9:16 segmented pill
  * - Live scaled card preview recorded via `rememberGraphicsLayer()`
  * - 2 equal-width Theme Swatches (Warm Paper / Deep Charcoal)
- * - Equal-width dynamic Privacy Chips (Times/DateRange/Month, Streak, Mood & Notes)
+ * - Equal-width dynamic Privacy Chips (Times/DateRange/Month, Streak)
  * - Single native Share CTA (stays open after sharing; zero storage/media permissions)
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -515,14 +515,6 @@ fun ShareCardPreviewSheet(
                             label = stringResource(R.string.share_chip_streak),
                             checked = options.showStreak,
                             onClick = { options = options.copy(showStreak = !options.showStreak) }
-                        )
-                    }
-                    if (payload.supportsMoodAndNotesToggle) {
-                        PrivacyChip(
-                            modifier = Modifier.weight(1f),
-                            label = stringResource(R.string.share_chip_mood_notes),
-                            checked = options.showMoodAndNotes,
-                            onClick = { options = options.copy(showMoodAndNotes = !options.showMoodAndNotes) }
                         )
                     }
                 }
@@ -1160,51 +1152,6 @@ private fun CompletedCardBody(
             )
         }
 
-        if (options.showMoodAndNotes && data.supportsMoodAndNotesToggle) {
-            val moodOpt = FastingVisuals.moodOption(data.mood)
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp),
-                color = palette.surfaceCard,
-                border = BorderStroke(1.dp, palette.cardBorder)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    if (moodOpt != null) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(moodOpt.iconRes),
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = palette.fastPrimary
-                            )
-                            Text(
-                                text = stringResource(moodOpt.labelRes),
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = palette.textPrimary
-                            )
-                        }
-                    }
-                    data.displayNotes?.let { note ->
-                        Text(
-                            text = note,
-                            fontSize = 11.5.sp,
-                            color = palette.textSecondary,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 
