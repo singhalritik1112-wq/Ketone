@@ -4,7 +4,6 @@ import android.view.HapticFeedbackConstants
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -110,6 +110,21 @@ import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.ceil
 import kotlin.math.max
+
+private val HistoryDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
+private val HistoryTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+private val MonthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy / MM")
+private val DayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy")
+private val EditorTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MM-dd HH:mm")
+private val WeekdayLabelRes = listOf(
+    R.string.weekday_mon,
+    R.string.weekday_tue,
+    R.string.weekday_wed,
+    R.string.weekday_thu,
+    R.string.weekday_fri,
+    R.string.weekday_sat,
+    R.string.weekday_sun
+)
 
 @Composable
 fun ProgressScreen(
@@ -776,22 +791,34 @@ private fun WeeklyChartCard(
                         val primaryColor = MaterialTheme.colorScheme.primary
                         val trackBorder = fastingColors.cardBorder
 
-                        Canvas(modifier = Modifier.fillMaxSize()) {
-                            val goalY = size.height * goalFractionFromTop
-                            drawLine(
-                                color = primaryColor.copy(alpha = 0.55f),
-                                start = Offset(0f, goalY),
-                                end = Offset(size.width, goalY),
-                                strokeWidth = 1.dp.toPx(),
-                                pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f)
-                            )
-                            drawLine(
-                                color = trackBorder,
-                                start = Offset(0f, size.height),
-                                end = Offset(size.width, size.height),
-                                strokeWidth = 1.dp.toPx()
-                            )
-                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .drawWithCache {
+                                    val goalY = size.height * goalFractionFromTop
+                                    val goalColor = primaryColor.copy(alpha = 0.55f)
+                                    val stroke = 1.dp.toPx()
+                                    val dashEffect = PathEffect.dashPathEffect(
+                                        floatArrayOf(10f, 8f),
+                                        0f
+                                    )
+                                    onDrawBehind {
+                                        drawLine(
+                                            color = goalColor,
+                                            start = Offset(0f, goalY),
+                                            end = Offset(size.width, goalY),
+                                            strokeWidth = stroke,
+                                            pathEffect = dashEffect
+                                        )
+                                        drawLine(
+                                            color = trackBorder,
+                                            start = Offset(0f, size.height),
+                                            end = Offset(size.width, size.height),
+                                            strokeWidth = stroke
+                                        )
+                                    }
+                                }
+                        )
 
                         Row(
                             modifier = Modifier.fillMaxSize(),
@@ -959,17 +986,6 @@ private fun MonthlyHeatmapCard(
 
     val daysInMonth = displayedMonth.lengthOfMonth()
     val firstDayOffset = displayedMonth.atDay(1).dayOfWeek.value - 1 // Mon = 0
-    val monthFormatter = remember { DateTimeFormatter.ofPattern("yyyy / MM") }
-    val dayFormatter = remember { DateTimeFormatter.ofPattern("dd-MM-yyyy") }
-    val weekdayLabels = listOf(
-        R.string.weekday_mon,
-        R.string.weekday_tue,
-        R.string.weekday_wed,
-        R.string.weekday_thu,
-        R.string.weekday_fri,
-        R.string.weekday_sat,
-        R.string.weekday_sun
-    )
 
     Surface(
         modifier = Modifier
@@ -1026,7 +1042,7 @@ private fun MonthlyHeatmapCard(
                         Icon(Icons.Rounded.ChevronLeft, contentDescription = null, modifier = Modifier.size(18.dp))
                     }
                     Text(
-                        text = displayedMonth.format(monthFormatter),
+                        text = displayedMonth.format(MonthFormatter),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = resolved.mainText
@@ -1053,7 +1069,7 @@ private fun MonthlyHeatmapCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                weekdayLabels.forEach { dayRes ->
+                WeekdayLabelRes.forEach { dayRes ->
                     Text(
                         text = stringResource(dayRes),
                         style = MaterialTheme.typography.labelSmall,
@@ -1129,7 +1145,7 @@ private fun MonthlyHeatmapCard(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = date.format(dayFormatter),
+                        text = date.format(DayFormatter),
                         style = MaterialTheme.typography.labelMedium,
                         color = resolved.suggestionText
                     )
@@ -1159,13 +1175,14 @@ private fun HistoryRowCard(
     val cardShape = RoundedCornerShape(studio.cardCornerDp.dp)
     val shareActionLabel = stringResource(R.string.share_card_title)
     val zone = ZoneId.systemDefault()
+    val endInstant = session.endTime ?: Instant.now()
     val startZdt = session.startTime.atZone(zone)
-    val endZdt = (session.endTime ?: Instant.now()).atZone(zone)
-    val duration = Duration.between(session.startTime, session.endTime ?: Instant.now())
+    val endZdt = endInstant.atZone(zone)
+    val duration = Duration.between(session.startTime, endInstant)
     val hours = duration.toHours()
     val mins = duration.toMinutes() % 60
-    val dateStr = startZdt.format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
-    val timeRange = "${startZdt.format(DateTimeFormatter.ofPattern("HH:mm"))} → ${endZdt.format(DateTimeFormatter.ofPattern("HH:mm"))}"
+    val dateStr = startZdt.format(HistoryDateFormatter)
+    val timeRange = "${startZdt.format(HistoryTimeFormatter)} → ${endZdt.format(HistoryTimeFormatter)}"
     val moodOption = FastingVisuals.moodOption(session.mood)
 
     Surface(
@@ -1297,7 +1314,6 @@ private fun SessionEditorSheet(
     var pickingEnd by remember { mutableStateOf(false) }
     var showDeleteConfirm by remember { mutableStateOf(false) }
 
-    val fmt = remember { DateTimeFormatter.ofPattern("MM-dd HH:mm") }
     val zone = ZoneId.systemDefault()
     val durationMins = Duration.between(startTime, endTime).toMinutes()
     val durationText = if (durationMins > 0) "${durationMins / 60}h ${durationMins % 60}m" else "—"
@@ -1351,7 +1367,7 @@ private fun SessionEditorSheet(
                         Text(stringResource(R.string.start_date_time), style = MaterialTheme.typography.labelSmall, color = resolved.bentoText.copy(alpha = 0.65f))
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(startTime.atZone(zone).format(fmt), style = MaterialTheme.typography.titleSmall, color = resolved.bentoText)
+                            Text(startTime.atZone(zone).format(EditorTimeFormatter), style = MaterialTheme.typography.titleSmall, color = resolved.bentoText)
                             Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
                         }
                     }
@@ -1371,7 +1387,7 @@ private fun SessionEditorSheet(
                         Text(stringResource(R.string.end_date_time), style = MaterialTheme.typography.labelSmall, color = resolved.bentoText.copy(alpha = 0.65f))
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(endTime.atZone(zone).format(fmt), style = MaterialTheme.typography.titleSmall, color = resolved.bentoText)
+                            Text(endTime.atZone(zone).format(EditorTimeFormatter), style = MaterialTheme.typography.titleSmall, color = resolved.bentoText)
                             Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
                         }
                     }

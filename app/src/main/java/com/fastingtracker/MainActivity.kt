@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
@@ -52,11 +51,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -66,7 +63,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -85,9 +81,10 @@ import com.fastingtracker.ui.theme.ThemeStudioScreen
 import com.fastingtracker.ui.theme.ThemeStudioStore
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.abs
-import kotlin.math.roundToInt
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
@@ -192,6 +189,13 @@ private data class TopLevelDestination(
     val unselectedIcon: ImageVector
 )
 
+private val TopLevelDestinations = listOf(
+    TopLevelDestination(R.string.nav_timer, Icons.Filled.Timer, Icons.Outlined.Timer),
+    TopLevelDestination(R.string.nav_stats, Icons.Filled.InsertChart, Icons.Outlined.InsertChart),
+    TopLevelDestination(R.string.nav_settings, Icons.Filled.Settings, Icons.Outlined.Settings),
+    TopLevelDestination(R.string.theme_studio_title, Icons.Filled.Palette, Icons.Outlined.Palette)
+)
+
 @Composable
 fun MainScreen(
     endFastTriggerCount: Int = 0,
@@ -200,16 +204,10 @@ fun MainScreen(
     val studioConfig = LocalThemeStudioConfig.current
     val resolvedColors = LocalResolvedThemeColors.current
     val pagerState = rememberPagerState(initialPage = 0, pageCount = { 4 })
-    val coroutineScope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
 
-    val destinations = listOf(
-        TopLevelDestination(R.string.nav_timer, Icons.Filled.Timer, Icons.Outlined.Timer),
-        TopLevelDestination(R.string.nav_stats, Icons.Filled.InsertChart, Icons.Outlined.InsertChart),
-        TopLevelDestination(R.string.nav_settings, Icons.Filled.Settings, Icons.Outlined.Settings),
-        TopLevelDestination(R.string.theme_studio_title, Icons.Filled.Palette, Icons.Outlined.Palette)
-    )
+    val destinations = TopLevelDestinations
 
     // If user tapped "End Fast" from Super Island / notification, jump to Timer page
     LaunchedEffect(endFastTriggerCount) {
@@ -262,7 +260,7 @@ fun MainScreen(
                 var isScrubbing by remember { mutableStateOf(false) }
                 var scrubX by remember { mutableFloatStateOf(0f) }
                 var hoveredIndex by remember { mutableIntStateOf(0) }
-                val indicatorAlpha by animateFloatAsState(
+                val indicatorAlpha = animateFloatAsState(
                     targetValue = if (isScrubbing) 1f else 0f,
                     label = "bottomBarScrubIndicator"
                 )
@@ -273,59 +271,82 @@ fun MainScreen(
                         .fillMaxSize()
                         .pointerInput(destinations.size) {
                             val count = destinations.size
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                val width = size.width.toFloat().coerceAtLeast(1f)
-                                val segmentWidth = width / count
-                                val downX = down.position.x
-                                var scrubbing = false
-                                var lastHovered = pagerState.currentPage
-                                try {
-                                    while (true) {
-                                        val event = awaitPointerEvent()
-                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                                        if (!change.pressed) {
-                                            if (!scrubbing) {
-                                                val tapped = (downX / segmentWidth).toInt().coerceIn(0, count - 1)
-                                                coroutineScope.launch {
-                                                    pagerState.animateScrollToPage(tapped)
+                            coroutineScope {
+                                val scope = this
+                                var scrollJob: Job? = null
+                                awaitEachGesture {
+                                    scrollJob?.cancel()
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    val width = size.width.toFloat().coerceAtLeast(1f)
+                                    val segmentWidth = width / count
+                                    val downX = down.position.x
+                                    val downY = down.position.y
+                                    var scrubbing = false
+                                    var lastHovered = pagerState.currentPage
+                                    try {
+                                        while (true) {
+                                            val event = awaitPointerEvent()
+                                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                            if (!change.pressed) {
+                                                if (!scrubbing) {
+                                                    val tapped = (downX / segmentWidth).toInt().coerceIn(0, count - 1)
+                                                    scrollJob?.cancel()
+                                                    scrollJob = scope.launch {
+                                                        pagerState.animateScrollToPage(tapped)
+                                                    }
+                                                } else {
+                                                    change.consume()
                                                 }
-                                            } else {
+                                                break
+                                            }
+                                            val totalDx = change.position.x - downX
+                                            val totalDy = change.position.y - downY
+                                            if (!scrubbing) {
+                                                if (abs(totalDx) < viewConfiguration.touchSlop &&
+                                                    abs(totalDy) < viewConfiguration.touchSlop
+                                                ) {
+                                                    continue
+                                                }
+                                                if (abs(totalDy) > abs(totalDx)) {
+                                                    // Vertical intent: yield without consuming.
+                                                    break
+                                                }
+                                                scrubbing = true
+                                                isScrubbing = true
+                                                scrubX = change.position.x.coerceIn(0f, width)
+                                                val initialIndex = (scrubX / width * count)
+                                                    .toInt()
+                                                    .coerceIn(0, count - 1)
+                                                hoveredIndex = initialIndex
+                                                if (initialIndex != lastHovered) {
+                                                    lastHovered = initialIndex
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    scrollJob?.cancel()
+                                                    scrollJob = scope.launch {
+                                                        pagerState.scrollToPage(initialIndex)
+                                                    }
+                                                }
+                                            }
+                                            if (scrubbing) {
+                                                scrubX = change.position.x.coerceIn(0f, width)
+                                                val index = (scrubX / width * count)
+                                                    .toInt()
+                                                    .coerceIn(0, count - 1)
+                                                if (index != lastHovered) {
+                                                    lastHovered = index
+                                                    hoveredIndex = index
+                                                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                    scrollJob?.cancel()
+                                                    scrollJob = scope.launch {
+                                                        pagerState.scrollToPage(index)
+                                                    }
+                                                }
                                                 change.consume()
                                             }
-                                            break
                                         }
-                                        val dx = abs(change.position.x - downX)
-                                        if (!scrubbing && dx > viewConfiguration.touchSlop) {
-                                            scrubbing = true
-                                            isScrubbing = true
-                                            scrubX = change.position.x.coerceIn(0f, width)
-                                            val initialIndex = (scrubX / width * count).toInt().coerceIn(0, count - 1)
-                                            hoveredIndex = initialIndex
-                                            if (initialIndex != lastHovered) {
-                                                lastHovered = initialIndex
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                coroutineScope.launch {
-                                                    pagerState.scrollToPage(initialIndex)
-                                                }
-                                            }
-                                        }
-                                        if (scrubbing) {
-                                            scrubX = change.position.x.coerceIn(0f, width)
-                                            val index = (scrubX / width * count).toInt().coerceIn(0, count - 1)
-                                            if (index != lastHovered) {
-                                                lastHovered = index
-                                                hoveredIndex = index
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                coroutineScope.launch {
-                                                    pagerState.scrollToPage(index)
-                                                }
-                                            }
-                                            change.consume()
-                                        }
+                                    } finally {
+                                        if (scrubbing) isScrubbing = false
                                     }
-                                } finally {
-                                    if (scrubbing) isScrubbing = false
                                 }
                             }
                         }
@@ -334,14 +355,11 @@ fun MainScreen(
                     Box(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
-                            .offset {
-                                IntOffset(
-                                    x = (scrubX - indicatorRadiusPx).roundToInt(),
-                                    y = 0
-                                )
-                            }
                             .size(42.dp)
-                            .alpha(indicatorAlpha)
+                            .graphicsLayer {
+                                translationX = scrubX - indicatorRadiusPx
+                                alpha = indicatorAlpha.value
+                            }
                             .background(
                                 color = resolvedColors.bottomBarActiveIcon.copy(alpha = 0.14f),
                                 shape = CircleShape
@@ -354,7 +372,6 @@ fun MainScreen(
                     ) {
                         destinations.forEachIndexed { index, dest ->
                             val selected = pagerState.currentPage == index
-                            val scale = if (isScrubbing && hoveredIndex == index) 1.12f else 1f
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
@@ -367,6 +384,8 @@ fun MainScreen(
                                     modifier = Modifier
                                         .size(24.dp)
                                         .graphicsLayer {
+                                            val active = isScrubbing && hoveredIndex == index
+                                            val scale = if (active) 1.12f else 1f
                                             scaleX = scale
                                             scaleY = scale
                                         },

@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -51,8 +54,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -495,6 +500,7 @@ private fun PlanBuilderContent(
 ) {
     val studio = LocalThemeStudioConfig.current
     val resolved = LocalResolvedThemeColors.current
+    val focusManager = LocalFocusManager.current
     var isExtended by remember { mutableStateOf(false) }
     var fastingHours by remember { mutableIntStateOf(16) }
     var planName by remember { mutableStateOf("") }
@@ -513,6 +519,7 @@ private fun PlanBuilderContent(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
             .padding(bottom = 28.dp),
@@ -524,7 +531,10 @@ private fun PlanBuilderContent(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             IconButton(
-                onClick = onBack,
+                onClick = {
+                    focusManager.clearFocus()
+                    onBack()
+                },
                 modifier = Modifier.size(36.dp)
             ) {
                 Icon(
@@ -688,12 +698,15 @@ private fun PlanBuilderContent(
             label = { Text(stringResource(R.string.plan_name_label)) },
             placeholder = { Text(ratioText) },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
             shape = RoundedCornerShape(14.dp),
             modifier = Modifier.fillMaxWidth()
         )
 
         Button(
             onClick = {
+                focusManager.clearFocus()
                 onSave(planName.trim().ifBlank { ratioText }, fastingHours, eatingHours)
             },
             modifier = Modifier

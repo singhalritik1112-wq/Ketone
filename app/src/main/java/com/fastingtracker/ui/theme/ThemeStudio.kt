@@ -1,12 +1,17 @@
 package com.fastingtracker.ui.theme
 
 import android.content.Context
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
@@ -52,6 +57,7 @@ enum class ThemeCornerSlot(val prefKey: String) {
     SHEET("sheetCornerDp")
 }
 
+@Immutable
 data class ThemeStudioConfig(
     val dynamicColorEnabled: Boolean = false,
     val extraDarkEnabled: Boolean = false,
@@ -294,6 +300,19 @@ private val DefaultResolvedLightColors = ResolvedThemeColors(
 val LocalThemeStudioConfig = staticCompositionLocalOf { ThemeStudioConfig() }
 val LocalResolvedThemeColors = staticCompositionLocalOf { DefaultResolvedLightColors }
 
+@Composable
+fun KetoneSectionHeader(text: String, modifier: Modifier = Modifier) {
+    val resolved = LocalResolvedThemeColors.current
+    Text(
+        text = text.uppercase(Locale.getDefault()),
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold,
+        letterSpacing = 0.8.sp,
+        color = resolved.cardHeaderText,
+        modifier = modifier
+    )
+}
+
 fun parseHexColor(hex: String): Color? {
     val cleaned = hex.trim().removePrefix("#")
     if (cleaned.length != 6) return null
@@ -426,11 +445,16 @@ object ThemeStudioStore {
         ThemeCornerSlot.entries.forEach { editor.putFloat(it.prefKey, defaults.cornerDpFor(it)) }
         editor.putInt(KEY_SCHEMA, SCHEMA_VERSION)
         editor.remove(KEY_COLOR_HISTORY)
+        editor.putBoolean(KEY_DYNAMIC, false)
         editor.putBoolean(KEY_EXTRA_DARK, false)
         editor.apply()
         val cleared = ThemeColorSlot.entries.fold(_config.value) { acc, slot ->
             acc.withColorSlot(slot, null)
-        }.copy(colorHistory = emptyList(), extraDarkEnabled = false)
+        }.copy(
+            colorHistory = emptyList(),
+            extraDarkEnabled = false,
+            dynamicColorEnabled = false
+        )
         val withBorders = ThemeBorderSlot.entries.fold(cleared) { acc, slot ->
             acc.withBorderDp(slot, defaults.borderDpFor(slot))
         }

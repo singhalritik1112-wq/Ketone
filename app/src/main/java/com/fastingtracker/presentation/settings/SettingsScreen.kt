@@ -3,6 +3,9 @@ package com.fastingtracker.presentation.settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,23 +13,22 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -44,19 +46,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fastingtracker.R
 import com.fastingtracker.domain.model.NotificationType
 import com.fastingtracker.domain.util.EatingWindowReminderCalculator
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
+import com.fastingtracker.ui.theme.KetoneSectionHeader
 import com.fastingtracker.ui.theme.LocalFastingColors
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
 import com.fastingtracker.ui.theme.LocalThemeStudioConfig
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel()
@@ -215,78 +218,91 @@ fun SettingsScreen(
                 // Data Backup (SAF JSON)
                 item {
                     SettingsCard(title = stringResource(R.string.settings_data)) {
-                        val dataSegmentedShape = RoundedCornerShape(studio.segmentedCornerDp.dp)
-                        val dataSegmentedBorder = if (studio.segmentedBorderDp > 0f) {
-                            BorderStroke(studio.segmentedBorderDp.dp, resolved.border)
-                        } else {
-                            BorderStroke(0.dp, Color.Transparent)
-                        }
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            SegmentedButton(
-                                selected = false,
-                                onClick = {
-                                    val stamp = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)
-                                    exportLauncher.launch("fasting_backup_$stamp.json")
-                                },
-                                shape = SegmentedButtonDefaults.itemShape(
-                                    index = 0,
-                                    count = 2,
-                                    baseShape = dataSegmentedShape
-                                ),
-                                border = dataSegmentedBorder,
-                                colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    inactiveContainerColor = resolved.pill,
-                                    inactiveContentColor = resolved.mainText
-                                ),
-                                icon = {},
-                                label = {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.Center,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            stringResource(R.string.export_backup),
-                                            style = MaterialTheme.typography.labelMedium
-                                        )
-                                    }
-                                }
-                            )
-                            SegmentedButton(
-                                selected = false,
-                                onClick = { importLauncher.launch(arrayOf("application/json", "text/plain")) },
-                                shape = SegmentedButtonDefaults.itemShape(
-                                    index = 1,
-                                    count = 2,
-                                    baseShape = dataSegmentedShape
-                                ),
-                                border = dataSegmentedBorder,
-                                colors = SegmentedButtonDefaults.colors(
-                                    activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    inactiveContainerColor = resolved.pill,
-                                    inactiveContentColor = resolved.mainText
-                                ),
-                                icon = {},
-                                label = {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.Center,
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            stringResource(R.string.import_backup),
-                                            style = MaterialTheme.typography.labelMedium
-                                        )
-                                    }
-                                }
-                            )
-                        }
+                        DataActionBar(
+                            primaryLabel = stringResource(R.string.export_backup),
+                            onPrimaryClick = {
+                                val stamp = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE)
+                                exportLauncher.launch("fasting_backup_$stamp.json")
+                            },
+                            secondaryLabel = stringResource(R.string.import_backup),
+                            onSecondaryClick = {
+                                importLauncher.launch(arrayOf("application/json", "text/plain"))
+                            }
+                        )
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun DataActionBar(
+    primaryLabel: String,
+    onPrimaryClick: () -> Unit,
+    secondaryLabel: String,
+    onSecondaryClick: () -> Unit
+) {
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
+    val shape = RoundedCornerShape(studio.segmentedCornerDp.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .clip(shape)
+            .background(resolved.card)
+            .then(
+                if (studio.segmentedBorderDp > 0f) {
+                    Modifier.border(
+                        BorderStroke(studio.segmentedBorderDp.dp, resolved.border),
+                        shape
+                    )
+                } else {
+                    Modifier
+                }
+            ),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clickable(onClick = onPrimaryClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = primaryLabel,
+                color = resolved.mainText,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Box(
+            modifier = Modifier
+                .width(1.dp)
+                .fillMaxHeight()
+                .background(resolved.border)
+        )
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .clickable(onClick = onSecondaryClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = secondaryLabel,
+                color = resolved.mainText,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -309,12 +325,7 @@ private fun SettingsCard(
         }
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                color = resolved.cardHeaderText,
-                fontWeight = FontWeight.SemiBold
-            )
+            KetoneSectionHeader(text = title)
             Spacer(modifier = Modifier.height(12.dp))
             content()
         }

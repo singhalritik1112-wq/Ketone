@@ -11,6 +11,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
@@ -100,60 +101,65 @@ fun FastingTrackerTheme(
     }
 
     val context = LocalContext.current
-    val dynamicScheme = if (
-        studioConfig.dynamicColorEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-    ) {
-        if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-    } else {
-        null
+    val dynamicEnabled = studioConfig.dynamicColorEnabled &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val dynamicScheme = remember(context, darkTheme, dynamicEnabled) {
+        if (dynamicEnabled) {
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        } else {
+            null
+        }
     }
 
     val baseScheme = if (darkTheme) NeutralDarkColorScheme else NeutralLightColorScheme
     val baseExtended = if (darkTheme) DarkFastingColors else LightFastingColors
 
-    val resolved = if (dynamicScheme != null) {
-        if (extraDark) {
-            ResolvedThemeColors(
-                accent = dynamicScheme.primary,
-                background = Color(0xFF000000),
-                bottomBar = Color(0xFF0D0D11),
-                card = Color(0xFF0B0B0E),
-                bento = Color(0xFF111115),
-                pill = Color(0xFF141419),
-                mainText = Color(0xFFF5F5F7),
-                cardHeaderText = Color(0xFFF5F5F7),
-                suggestionText = Color(0xFF9E9EA8),
-                ringTrack = Color(0xFF1E1E24),
-                border = Color(0xFF2A2A32),
-                bentoText = Color(0xFFF5F5F7),
-                buttonText = contrastingOn(dynamicScheme.primary),
-                bottomBarActiveIcon = dynamicScheme.primary,
-                bottomBarInactiveIcon = Color(0xFF9E9EA8)
-            )
+    val resolved = remember(darkTheme, studioConfig, dynamicScheme) {
+        if (dynamicScheme != null) {
+            if (extraDark) {
+                ResolvedThemeColors(
+                    accent = dynamicScheme.primary,
+                    background = Color(0xFF000000),
+                    bottomBar = Color(0xFF0D0D11),
+                    card = Color(0xFF0B0B0E),
+                    bento = Color(0xFF111115),
+                    pill = Color(0xFF141419),
+                    mainText = Color(0xFFF5F5F7),
+                    cardHeaderText = Color(0xFFF5F5F7),
+                    suggestionText = Color(0xFF9E9EA8),
+                    ringTrack = Color(0xFF1E1E24),
+                    border = Color(0xFF2A2A32),
+                    bentoText = Color(0xFFF5F5F7),
+                    buttonText = contrastingOn(dynamicScheme.primary),
+                    bottomBarActiveIcon = dynamicScheme.primary,
+                    bottomBarInactiveIcon = Color(0xFF9E9EA8)
+                )
+            } else {
+                ResolvedThemeColors(
+                    accent = dynamicScheme.primary,
+                    background = dynamicScheme.background,
+                    bottomBar = dynamicScheme.surfaceContainer,
+                    card = dynamicScheme.surfaceContainerLow,
+                    bento = dynamicScheme.surfaceContainerLow,
+                    pill = dynamicScheme.surfaceContainerHigh,
+                    mainText = dynamicScheme.onSurface,
+                    cardHeaderText = dynamicScheme.onSurface,
+                    suggestionText = dynamicScheme.onSurfaceVariant,
+                    ringTrack = dynamicScheme.surfaceVariant,
+                    border = dynamicScheme.outlineVariant,
+                    bentoText = dynamicScheme.onSurface,
+                    buttonText = contrastingOn(dynamicScheme.primary),
+                    bottomBarActiveIcon = dynamicScheme.primary,
+                    bottomBarInactiveIcon = dynamicScheme.onSurfaceVariant
+                )
+            }
         } else {
-            ResolvedThemeColors(
-                accent = dynamicScheme.primary,
-                background = dynamicScheme.background,
-                bottomBar = dynamicScheme.surfaceContainer,
-                card = dynamicScheme.surfaceContainerLow,
-                bento = dynamicScheme.surfaceContainerLow,
-                pill = dynamicScheme.surfaceContainerHigh,
-                mainText = dynamicScheme.onSurface,
-                cardHeaderText = dynamicScheme.onSurface,
-                suggestionText = dynamicScheme.onSurfaceVariant,
-                ringTrack = dynamicScheme.surfaceVariant,
-                border = dynamicScheme.outlineVariant,
-                bentoText = dynamicScheme.onSurface,
-                buttonText = contrastingOn(dynamicScheme.primary),
-                bottomBarActiveIcon = dynamicScheme.primary,
-                bottomBarInactiveIcon = dynamicScheme.onSurfaceVariant
-            )
+            resolveThemeColors(darkTheme, studioConfig)
         }
-    } else {
-        resolveThemeColors(darkTheme, studioConfig)
     }
 
-    val colorScheme = if (dynamicScheme != null) {
+    val colorScheme = remember(dynamicScheme, extraDark, darkTheme, resolved, baseScheme) {
+        if (dynamicScheme != null) {
         if (extraDark) {
             dynamicScheme.copy(
                 background = Color(0xFF000000),
@@ -212,8 +218,10 @@ fun FastingTrackerTheme(
             outlineVariant = resolved.border
         )
     }
+    }
 
-    val extendedColors = if (dynamicScheme != null) {
+    val extendedColors = remember(dynamicScheme, darkTheme, resolved, baseExtended) {
+        if (dynamicScheme != null) {
         val heatBase = resolved.pill
         FastingExtendedColors(
             fastGradientStart = dynamicScheme.primary,
@@ -253,6 +261,7 @@ fun FastingTrackerTheme(
             bentoSurface = resolved.bento,
             pillSurface = resolved.pill
         )
+    }
     }
 
     val view = LocalView.current

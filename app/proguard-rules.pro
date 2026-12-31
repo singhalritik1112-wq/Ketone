@@ -27,7 +27,7 @@
 -keep class com.fastingtracker.data.backup.** { *; }
 -keep class com.fastingtracker.navigation.** { *; }
 -keep @kotlinx.serialization.Serializable class * { *; }
--keepattributes *Annotation*, InnerClasses, Signature, RuntimeVisibleAnnotations, AnnotationDefault
+-keepattributes *Annotation*, EnclosingMethod, InnerClasses, Signature, RuntimeVisibleAnnotations, AnnotationDefault, Exceptions
 -dontnote kotlinx.serialization.AnnotationsKt
 -keepclassmembers class kotlinx.serialization.json.** {
     *** Companion;
@@ -49,6 +49,9 @@
 -keep class * extends dagger.hilt.android.internal.managers.* { *; }
 -keep @dagger.hilt.android.HiltAndroidApp class *
 -keep @dagger.hilt.android.AndroidEntryPoint class *
+-keep @dagger.hilt.EntryPoint class * { *; }
+-keep @dagger.hilt.InstallIn class * { *; }
+-keep class dagger.hilt.internal.aggregatedroot.codegen.** { *; }
 -keep class com.fastingtracker.di.** { *; }
 -keep class com.fastingtracker.widget.** { *; }
 -keep class * extends androidx.glance.appwidget.GlanceAppWidgetReceiver { *; }
@@ -70,3 +73,12 @@
 # Crash reports: keep line numbers
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
+
+# Parcelable CREATOR fields and enum reflection helpers
+-keepclassmembers class * implements android.os.Parcelable {
+    public static final ** CREATOR;
+}
+-keepclassmembers enum * {
+    public static **[] values();
+    public static ** valueOf(java.lang.String);
+}

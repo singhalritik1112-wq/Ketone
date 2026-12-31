@@ -7,7 +7,6 @@ package com.fastingtracker.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -59,6 +58,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -72,6 +72,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -398,12 +399,7 @@ private fun AppearanceCard(
         }
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
-            Text(
-                text = stringResource(R.string.settings_appearance),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = resolved.cardHeaderText
-            )
+            KetoneSectionHeader(text = stringResource(R.string.settings_appearance))
             Spacer(modifier = Modifier.height(12.dp))
             KetoneSegmentedBar(
                 options = listOf("System", "Light", "Dark", "Extra Dark"),
@@ -457,12 +453,7 @@ private fun StudioGroupCard(
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = resolved.cardHeaderText
-            )
+            KetoneSectionHeader(text = title)
             content()
         }
     }
@@ -566,13 +557,7 @@ private fun SwatchSection(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            text = title,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.8.sp,
-            color = resolved.suggestionText
-        )
+        KetoneSectionHeader(text = title)
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             items.chunked(3).forEach { rowItems ->
                 Row(
@@ -887,6 +872,7 @@ private fun ValueStepperPill(
     var hadFocus by remember { mutableStateOf(false) }
     var text by remember { mutableStateOf("") }
     val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
 
     fun snap(input: Float): Float = if (isDecimal) {
         ((input * 10f).roundToInt() / 10f).coerceIn(minValue, maxValue)
@@ -916,6 +902,7 @@ private fun ValueStepperPill(
         if (apply && snapped != null) onValueChange(snapped)
         isEditing = false
         hadFocus = false
+        focusManager.clearFocus()
         return snapped
     }
 
@@ -1069,6 +1056,7 @@ private fun ColorPickerDialog(
 ) {
     val studio = LocalThemeStudioConfig.current
     val resolved = LocalResolvedThemeColors.current
+    val focusManager = LocalFocusManager.current
     val initialColor = remember(initialHex) { parseHexColor(initialHex) ?: Color.Black }
     val initialHsl = remember(initialHex) {
         val hsl = FloatArray(3)
@@ -1081,7 +1069,8 @@ private fun ColorPickerDialog(
     var hexInput by remember(initialHex) {
         mutableStateOf(String.format(Locale.US, "#%06X", initialColor.toArgb() and 0xFFFFFF))
     }
-    val currentColor = Color.hsl(hue, saturation, lightness)
+    val hueDegrees = hue
+    val currentColor = Color.hsl(hueDegrees, saturation, lightness)
     val parsedInput = parseHexColor(hexInput)
     val applyShape = RoundedCornerShape(studio.buttonCornerDp.dp)
 
@@ -1123,7 +1112,7 @@ private fun ColorPickerDialog(
                     )
                 }
 
-                Canvas(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(168.dp)
@@ -1147,43 +1136,46 @@ private fun ColorPickerDialog(
                                 }
                             }
                         }
-                ) {
-                    drawRect(
-                        brush = Brush.horizontalGradient(
-                            listOf(Color(0xFF808080), Color.hsl(hue, 1f, 0.5f))
-                        )
-                    )
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            0f to Color.White,
-                            0.5f to Color.Transparent,
-                            1f to Color.Black
-                        )
-                    )
-                    val center = Offset(
-                        x = saturation * size.width,
-                        y = (1f - lightness) * size.height
-                    )
-                    val thumbRadius = 8.dp.toPx()
-                    drawCircle(
-                        color = Color.Black.copy(alpha = 0.55f),
-                        radius = thumbRadius + 1.5.dp.toPx(),
-                        center = center
-                    )
-                    drawCircle(
-                        color = Color.White,
-                        radius = thumbRadius,
-                        center = center
-                    )
-                    drawCircle(
-                        color = Color.Black.copy(alpha = 0.25f),
-                        radius = thumbRadius,
-                        center = center,
-                        style = Stroke(width = 1.dp.toPx())
-                    )
-                }
+                        .drawWithCache {
+                            val horizontal = Brush.horizontalGradient(
+                                listOf(Color(0xFF808080), Color.hsl(hueDegrees, 1f, 0.5f))
+                            )
+                            val vertical = Brush.verticalGradient(
+                                0f to Color.White,
+                                0.5f to Color.Transparent,
+                                1f to Color.Black
+                            )
+                            val thumbRadius = 8.dp.toPx()
+                            val haloRadius = thumbRadius + 1.5.dp.toPx()
+                            val outlineStroke = Stroke(width = 1.dp.toPx())
+                            onDrawBehind {
+                                drawRect(brush = horizontal)
+                                drawRect(brush = vertical)
+                                val center = Offset(
+                                    x = saturation * size.width,
+                                    y = (1f - lightness) * size.height
+                                )
+                                drawCircle(
+                                    color = Color.Black.copy(alpha = 0.55f),
+                                    radius = haloRadius,
+                                    center = center
+                                )
+                                drawCircle(
+                                    color = Color.White,
+                                    radius = thumbRadius,
+                                    center = center
+                                )
+                                drawCircle(
+                                    color = Color.Black.copy(alpha = 0.25f),
+                                    radius = thumbRadius,
+                                    center = center,
+                                    style = outlineStroke
+                                )
+                            }
+                        }
+                )
 
-                Canvas(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(26.dp)
@@ -1204,46 +1196,49 @@ private fun ColorPickerDialog(
                                 }
                             }
                         }
-                ) {
-                    drawRect(
-                        brush = Brush.horizontalGradient(
-                            listOf(
-                                Color.Red,
-                                Color.Yellow,
-                                Color.Green,
-                                Color.Cyan,
-                                Color.Blue,
-                                Color.Magenta,
-                                Color.Red
+                        .drawWithCache {
+                            val spectrum = Brush.horizontalGradient(
+                                listOf(
+                                    Color.Red,
+                                    Color.Yellow,
+                                    Color.Green,
+                                    Color.Cyan,
+                                    Color.Blue,
+                                    Color.Magenta,
+                                    Color.Red
+                                )
                             )
-                        )
-                    )
-                    val center = Offset(
-                        x = (hue / 360f).coerceIn(0f, 1f) * size.width,
-                        y = size.height / 2f
-                    )
-                    val thumbRadius = (size.height / 2f - 2.dp.toPx()).coerceAtLeast(4.dp.toPx())
-                    drawCircle(
-                        color = Color.Black.copy(alpha = 0.45f),
-                        radius = thumbRadius + 1.5.dp.toPx(),
-                        center = center
-                    )
-                    drawCircle(
-                        color = Color.hsl(
-                            hue,
-                            saturation.coerceAtLeast(0.15f),
-                            lightness.coerceIn(0.25f, 0.75f)
-                        ),
-                        radius = thumbRadius,
-                        center = center
-                    )
-                    drawCircle(
-                        color = Color.White,
-                        radius = thumbRadius,
-                        center = center,
-                        style = Stroke(width = 2.dp.toPx())
-                    )
-                }
+                            onDrawBehind {
+                                drawRect(brush = spectrum)
+                                val center = Offset(
+                                    x = (hue / 360f).coerceIn(0f, 1f) * size.width,
+                                    y = size.height / 2f
+                                )
+                                val thumbRadius = (size.height / 2f - 2.dp.toPx())
+                                    .coerceAtLeast(4.dp.toPx())
+                                drawCircle(
+                                    color = Color.Black.copy(alpha = 0.45f),
+                                    radius = thumbRadius + 1.5.dp.toPx(),
+                                    center = center
+                                )
+                                drawCircle(
+                                    color = Color.hsl(
+                                        hue,
+                                        saturation.coerceAtLeast(0.15f),
+                                        lightness.coerceIn(0.25f, 0.75f)
+                                    ),
+                                    radius = thumbRadius,
+                                    center = center
+                                )
+                                drawCircle(
+                                    color = Color.White,
+                                    radius = thumbRadius,
+                                    center = center,
+                                    style = Stroke(width = 2.dp.toPx())
+                                )
+                            }
+                        }
+                )
 
                 OutlinedTextField(
                     value = hexInput,
@@ -1257,6 +1252,11 @@ private fun ColorPickerDialog(
                     label = { Text(stringResource(R.string.color_hex_label)) },
                     singleLine = true,
                     isError = parsedInput == null,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Ascii,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -1289,13 +1289,19 @@ private fun ColorPickerDialog(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 HollowCancelPill(
-                    onClick = onDismiss,
+                    onClick = {
+                        focusManager.clearFocus()
+                        onDismiss()
+                    },
                     shape = applyShape,
                     modifier = Modifier.weight(1f)
                 )
                 SolidActionPill(
                     text = stringResource(R.string.color_picker_apply),
-                    onClick = { parsedInput?.let { onApply(it.toHexRgb()) } },
+                    onClick = {
+                        focusManager.clearFocus()
+                        parsedInput?.let { onApply(it.toHexRgb()) }
+                    },
                     enabled = parsedInput != null,
                     shape = applyShape,
                     modifier = Modifier.weight(1f)

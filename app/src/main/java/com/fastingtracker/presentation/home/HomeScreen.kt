@@ -8,7 +8,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -34,6 +34,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
@@ -67,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -75,6 +78,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -82,6 +86,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -490,7 +495,7 @@ private fun TimerScreenBody(
     val fastingColors = LocalFastingColors.current
     val studio = LocalThemeStudioConfig.current
     val resolved = LocalResolvedThemeColors.current
-    val animatedProgress by animateFloatAsState(
+    val animatedProgress = animateFloatAsState(
         targetValue = progressFraction,
         animationSpec = tween(durationMillis = 600),
         label = "ring_progress"
@@ -600,36 +605,44 @@ private fun TimerScreenBody(
             val trackColor = fastingColors.ringTrack
             val canvasBg = MaterialTheme.colorScheme.background
 
-            Canvas(modifier = Modifier.size(252.dp)) {
-                val strokeWidth = 18.dp.toPx()
-                val inset = strokeWidth / 2f
-                val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
-                val topLeft = Offset(inset, inset)
-
-                drawArc(
-                    color = trackColor,
-                    startAngle = -90f,
-                    sweepAngle = 360f,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = arcSize,
-                    style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                )
-
-                if (animatedProgress > 0f) {
-                    rotate(degrees = -90f) {
-                        drawArc(
-                            brush = Brush.sweepGradient(listOf(startColor, endColor, startColor)),
-                            startAngle = 0f,
-                            sweepAngle = 360f * animatedProgress,
-                            useCenter = false,
-                            topLeft = topLeft,
-                            size = arcSize,
-                            style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                        )
+            Box(
+                modifier = Modifier
+                    .size(252.dp)
+                    .drawWithCache {
+                        val strokeWidth = 18.dp.toPx()
+                        val inset = strokeWidth / 2f
+                        val arcSize = Size(size.width - strokeWidth, size.height - strokeWidth)
+                        val topLeft = Offset(inset, inset)
+                        val trackStroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                        val progressStroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
+                        val progressBrush = Brush.sweepGradient(listOf(startColor, endColor, startColor))
+                        onDrawBehind {
+                            drawArc(
+                                color = trackColor,
+                                startAngle = -90f,
+                                sweepAngle = 360f,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = arcSize,
+                                style = trackStroke
+                            )
+                            val progress = animatedProgress.value
+                            if (progress > 0f) {
+                                rotate(degrees = -90f) {
+                                    drawArc(
+                                        brush = progressBrush,
+                                        startAngle = 0f,
+                                        sweepAngle = 360f * progress,
+                                        useCenter = false,
+                                        topLeft = topLeft,
+                                        size = arcSize,
+                                        style = progressStroke
+                                    )
+                                }
+                            }
+                        }
                     }
-                }
-            }
+            )
 
             // Clickable Metabolic Milestone Nodes on the 360° circumference
             // Goal node (hours == targetHours) sits cleanly at exact 12 o'clock (-90°) with a 3dp canvas halo.
@@ -1412,6 +1425,7 @@ private fun EndFastConfirmationSheet(
     val fastingColors = LocalFastingColors.current
     val studio = LocalThemeStudioConfig.current
     val resolved = LocalResolvedThemeColors.current
+    val focusManager = LocalFocusManager.current
     var endTime by remember { mutableStateOf(Instant.now()) }
     var showEndPicker by remember { mutableStateOf(false) }
     var selectedMood by remember { mutableStateOf<Int?>(null) }
@@ -1431,6 +1445,8 @@ private fun EndFastConfirmationSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -1583,6 +1599,8 @@ private fun EndFastConfirmationSheet(
                     onValueChange = { note = it },
                     placeholder = { Text(stringResource(R.string.note_optional_placeholder)) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1592,7 +1610,10 @@ private fun EndFastConfirmationSheet(
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     HollowCancelPill(
-                        onClick = onDismiss,
+                        onClick = {
+                            focusManager.clearFocus()
+                            onDismiss()
+                        },
                         modifier = Modifier
                             .weight(1f)
                             .height(AppPrimaryBarHeight),
@@ -1600,7 +1621,10 @@ private fun EndFastConfirmationSheet(
                     )
                     AccentPillButton(
                         text = stringResource(R.string.save_fast),
-                        onClick = { onConfirmEnd(endTime, selectedMood, note.ifBlank { null }) },
+                        onClick = {
+                            focusManager.clearFocus()
+                            onConfirmEnd(endTime, selectedMood, note.ifBlank { null })
+                        },
                         modifier = Modifier
                             .weight(1f)
                             .height(AppPrimaryBarHeight),
@@ -1623,6 +1647,9 @@ private fun EndFastConfirmationSheet(
     }
 }
 
+private val ClockFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+private val SmartClockFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/dd HH:mm")
+
 private fun formatHMS(seconds: Long): String {
     val s = seconds.coerceAtLeast(0L)
     val h = s / 3600
@@ -1639,7 +1666,7 @@ private fun formatHM(seconds: Long): String {
 }
 
 private fun formatShortClock(instant: Instant): String {
-    return instant.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
+    return instant.atZone(ZoneId.systemDefault()).format(ClockFormatter)
 }
 
 @Composable
@@ -1647,12 +1674,12 @@ private fun formatSmartClock(instant: Instant): String {
     val zone = ZoneId.systemDefault()
     val zdt = instant.atZone(zone)
     val today = LocalDate.now(zone)
-    val clock = zdt.format(DateTimeFormatter.ofPattern("HH:mm"))
+    val clock = zdt.format(ClockFormatter)
     return when (zdt.toLocalDate()) {
         today -> clock
         today.plusDays(1) -> stringResource(R.string.tomorrow_prefix, clock)
         today.minusDays(1) -> stringResource(R.string.yesterday_prefix, clock)
-        else -> zdt.format(DateTimeFormatter.ofPattern("MM/dd HH:mm"))
+        else -> zdt.format(SmartClockFormatter)
     }
 }
 
