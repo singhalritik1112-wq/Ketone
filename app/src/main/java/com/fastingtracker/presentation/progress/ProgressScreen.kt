@@ -1525,7 +1525,7 @@ private fun HollowCancelPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: androidx.compose.ui.graphics.Shape = CircleShape,
-    height: androidx.compose.ui.unit.Dp = 48.dp
+    height: androidx.compose.ui.unit.Dp = AppPrimaryBarHeight
 ) {
     val resolved = LocalResolvedThemeColors.current
     Surface(
@@ -1536,15 +1536,20 @@ private fun HollowCancelPill(
         border = BorderStroke(1.dp, resolved.border)
     ) {
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = stringResource(R.string.cancel),
                 color = resolved.mainText,
                 style = MaterialTheme.typography.labelLarge,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -1556,7 +1561,7 @@ private fun AccentPillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: androidx.compose.ui.graphics.Shape = CircleShape,
-    height: androidx.compose.ui.unit.Dp = 48.dp
+    height: androidx.compose.ui.unit.Dp = AppPrimaryBarHeight
 ) {
     val studio = LocalThemeStudioConfig.current
     val resolved = LocalResolvedThemeColors.current
@@ -1572,15 +1577,20 @@ private fun AccentPillButton(
         }
     ) {
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = text,
                 color = resolved.buttonText,
                 style = MaterialTheme.typography.labelLarge,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.Center
             )
         }
     }

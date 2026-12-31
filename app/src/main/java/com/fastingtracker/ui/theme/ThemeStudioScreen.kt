@@ -227,7 +227,7 @@ fun ThemeStudioScreen(
                         .height(AppPrimaryBarHeight),
                     shape = CircleShape,
                     height = AppPrimaryBarHeight,
-                    textSize = 16.sp
+                    textSize = 17.sp
                 )
             }
         }
@@ -304,7 +304,7 @@ private fun HollowCancelPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: androidx.compose.ui.graphics.Shape = CircleShape,
-    height: Dp = 48.dp
+    height: Dp = AppPrimaryBarHeight
 ) {
     val resolved = LocalResolvedThemeColors.current
     Surface(
@@ -315,15 +315,20 @@ private fun HollowCancelPill(
         border = BorderStroke(1.dp, resolved.border)
     ) {
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = stringResource(R.string.cancel),
                 color = resolved.mainText,
                 style = MaterialTheme.typography.labelLarge,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -335,8 +340,8 @@ private fun SolidActionPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: androidx.compose.ui.graphics.Shape = CircleShape,
-    height: Dp = 48.dp,
-    textSize: androidx.compose.ui.unit.TextUnit = 14.sp,
+    height: Dp = AppPrimaryBarHeight,
+    textSize: androidx.compose.ui.unit.TextUnit = 17.sp,
     enabled: Boolean = true
 ) {
     val resolved = LocalResolvedThemeColors.current
@@ -356,7 +361,9 @@ private fun SolidActionPill(
         }
     ) {
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -364,7 +371,9 @@ private fun SolidActionPill(
                 color = resolved.buttonText,
                 fontSize = textSize,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.Center
             )
         }
     }

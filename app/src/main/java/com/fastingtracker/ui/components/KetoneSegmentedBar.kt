@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,8 +59,8 @@ fun KetoneSegmentedBar(
     val count = options.size
 
     val outerShape = RoundedCornerShape(studio.segmentedCornerDp.dp)
-    val activeContainer = MaterialTheme.colorScheme.primaryContainer
-    val activeContent = MaterialTheme.colorScheme.onPrimaryContainer
+    val activeContainer = resolved.accent
+    val activeContent = resolved.buttonText
     val inactiveContent = resolved.mainText
     val dividerColor = resolved.border
     val settleSpring = remember { spring<Float>(dampingRatio = 0.82f, stiffness = 520f) }

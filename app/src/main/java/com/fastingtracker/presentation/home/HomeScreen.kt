@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
@@ -921,6 +922,7 @@ private fun TimerScreenBody(
                             .height(AppPrimaryBarHeight),
                         shape = ctaShape,
                         border = ctaBorder,
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = resolved.accent,
                             contentColor = resolved.buttonText
@@ -929,8 +931,11 @@ private fun TimerScreenBody(
                         Text(
                             text = stringResource(R.string.end_fast),
                             style = MaterialTheme.typography.labelLarge,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center
                         )
                     }
                 } else {
@@ -941,6 +946,7 @@ private fun TimerScreenBody(
                             .height(AppPrimaryBarHeight),
                         shape = ctaShape,
                         border = ctaBorder,
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = resolved.accent,
                             contentColor = resolved.buttonText
@@ -949,8 +955,11 @@ private fun TimerScreenBody(
                         Text(
                             text = stringResource(R.string.start_fasting),
                             style = MaterialTheme.typography.labelLarge,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }
@@ -1309,6 +1318,7 @@ private fun CompletionSummarySheet(
                 } else {
                     null
                 },
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.secondary,
                     contentColor = MaterialTheme.colorScheme.onSecondary
@@ -1316,7 +1326,12 @@ private fun CompletionSummarySheet(
             ) {
                 Text(
                     text = stringResource(R.string.completion_continue),
-                    style = MaterialTheme.typography.labelLarge
+                    style = MaterialTheme.typography.labelLarge,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    softWrap = false,
+                    textAlign = TextAlign.Center
                 )
             }
         }
@@ -1380,9 +1395,17 @@ private fun StartTimeAdjustSheet(
                                 .weight(1f)
                                 .height(AppPrimaryBarHeight),
                             shape = buttonShape,
-                            border = buttonBorder
+                            border = buttonBorder,
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp)
                         ) {
-                            Text(stringResource(labelRes))
+                            Text(
+                                text = stringResource(labelRes),
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }
@@ -1394,11 +1417,19 @@ private fun StartTimeAdjustSheet(
                     .fillMaxWidth()
                     .height(AppPrimaryBarHeight),
                 shape = buttonShape,
-                border = buttonBorder
+                border = buttonBorder,
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp)
             ) {
                 Icon(Icons.Rounded.Schedule, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.pick_exact_time))
+                Text(
+                    text = stringResource(R.string.pick_exact_time),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    softWrap = false,
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }
@@ -1688,7 +1719,7 @@ private fun HollowCancelPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: androidx.compose.ui.graphics.Shape = CircleShape,
-    height: androidx.compose.ui.unit.Dp = 48.dp
+    height: androidx.compose.ui.unit.Dp = AppPrimaryBarHeight
 ) {
     HollowPillButton(
         text = stringResource(R.string.cancel),
@@ -1705,7 +1736,7 @@ private fun HollowPillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: androidx.compose.ui.graphics.Shape = CircleShape,
-    height: androidx.compose.ui.unit.Dp = 48.dp
+    height: androidx.compose.ui.unit.Dp = AppPrimaryBarHeight
 ) {
     val resolved = LocalResolvedThemeColors.current
     Surface(
@@ -1716,15 +1747,20 @@ private fun HollowPillButton(
         border = BorderStroke(1.dp, resolved.border)
     ) {
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = text,
                 color = resolved.mainText,
                 style = MaterialTheme.typography.labelLarge,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.Center
             )
         }
     }
@@ -1736,7 +1772,7 @@ private fun AccentPillButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     shape: androidx.compose.ui.graphics.Shape = CircleShape,
-    height: androidx.compose.ui.unit.Dp = 48.dp
+    height: androidx.compose.ui.unit.Dp = AppPrimaryBarHeight
 ) {
     val studio = LocalThemeStudioConfig.current
     val resolved = LocalResolvedThemeColors.current
@@ -1752,15 +1788,20 @@ private fun AccentPillButton(
         }
     ) {
         Box(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
                 text = text,
                 color = resolved.buttonText,
                 style = MaterialTheme.typography.labelLarge,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.Center
             )
         }
     }

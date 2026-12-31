@@ -10,7 +10,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
@@ -257,21 +259,33 @@ private fun EmptyPlansCard(
             if (actionLabel != null && onAction != null) {
                 Surface(
                     onClick = onAction,
-                    shape = RoundedCornerShape(studio.pillCornerDp.dp),
-                    color = resolved.pill,
-                    border = if (studio.pillBorderDp > 0f) {
-                        BorderStroke(studio.pillBorderDp.dp, resolved.border)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(AppPrimaryBarHeight),
+                    shape = RoundedCornerShape(studio.buttonCornerDp.dp),
+                    color = resolved.accent,
+                    border = if (studio.buttonBorderDp > 0f) {
+                        BorderStroke(studio.buttonBorderDp.dp, resolved.border)
                     } else {
                         null
                     }
                 ) {
-                    Text(
-                        text = actionLabel,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = resolved.mainText,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 20.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = actionLabel,
+                            color = resolved.buttonText,
+                            fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            softWrap = false,
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
         }
@@ -718,6 +732,7 @@ private fun PlanBuilderContent(
             } else {
                 null
             },
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = resolved.accent,
                 contentColor = resolved.buttonText
@@ -726,7 +741,11 @@ private fun PlanBuilderContent(
             Text(
                 text = stringResource(R.string.plan_builder_save),
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.Center
             )
         }
     }

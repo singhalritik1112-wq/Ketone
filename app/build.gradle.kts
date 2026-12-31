@@ -19,7 +19,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.ketone.fasting"
+        applicationId = "com.ketone"
         minSdk = 26
         targetSdk = 36
         versionCode = 18
