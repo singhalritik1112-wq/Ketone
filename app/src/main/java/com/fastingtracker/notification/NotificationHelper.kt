@@ -31,8 +31,12 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.ceil
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private val NotificationTimeFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("HH:mm", Locale.US)
 
 @Singleton
 class NotificationHelper @Inject constructor(
@@ -97,6 +101,8 @@ class NotificationHelper @Inject constructor(
         return setting?.isEnabled ?: true
     }
 
+    suspend fun areLiveUpdatesEnabled(): Boolean = isTypeEnabled(NotificationType.FASTING_START)
+
     fun canPostPromotedLiveUpdates(): Boolean {
         return if (Build.VERSION.SDK_INT >= 36) {
             notificationManager.canPostPromotedNotifications()
@@ -139,10 +145,9 @@ class NotificationHelper @Inject constructor(
         banner: TransientLiveBanner?,
         alertOnce: Boolean
     ) {
-        val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
         val zone = ZoneId.systemDefault()
-        val startStr = progress.startTime.atZone(zone).format(timeFormatter)
-        val targetStr = progress.expectedEndTime.atZone(zone).format(timeFormatter)
+        val startStr = progress.startTime.atZone(zone).format(NotificationTimeFormatter)
+        val targetStr = progress.expectedEndTime.atZone(zone).format(NotificationTimeFormatter)
 
         val phaseLabel = subPhaseLabel(progress.phaseMilestone)
         val title = if (progress.isGoalReached) {
@@ -294,25 +299,31 @@ class NotificationHelper @Inject constructor(
         lockScreenVisible: Boolean,
         minimalStyle: Boolean
     ): Notification {
-        val totalHours = progress.fastingHours.coerceAtLeast(1)
-        val firstSeg = minOf(12, totalHours)
-        val secondSeg = (totalHours - firstSeg).coerceAtLeast(0)
+        val goalHours = progress.fastingHours.coerceAtLeast(1)
+        val goalUnits = goalHours * 10
+        val elapsedExactUnits = (progress.elapsedTimeSeconds.toDouble() / 3600.0) * 10.0
+        val elapsedUnits = elapsedExactUnits.toInt().coerceAtLeast(0)
+        val elapsedUpperUnits = ceil(elapsedExactUnits).toInt().coerceAtLeast(0)
+        val progressMax = if (progress.isGoalReached) {
+            maxOf(goalUnits, elapsedUpperUnits)
+        } else {
+            goalUnits
+        }
+        val firstSeg = minOf(progressMax, 120)
+        val secondSeg = (progressMax - firstSeg).coerceAtLeast(0)
 
         val segments = buildList {
-            add(Notification.ProgressStyle.Segment(firstSeg * 10).setColor(Color.parseColor("#E06D3B")))
+            add(Notification.ProgressStyle.Segment(firstSeg).setColor(Color.parseColor("#E06D3B")))
             if (secondSeg > 0) {
-                add(Notification.ProgressStyle.Segment(secondSeg * 10).setColor(Color.parseColor("#F2A65A")))
+                add(Notification.ProgressStyle.Segment(secondSeg).setColor(Color.parseColor("#F2A65A")))
             }
         }
-        val progressMax = totalHours * 10
-        val currentProgressUnits = ((progress.elapsedTimeSeconds.toDouble() / 3600.0) * 10.0)
-            .toInt()
-            .coerceIn(0, progressMax)
+        val currentProgressUnits = elapsedUnits.coerceIn(0, progressMax)
         val reachedPointColor = Color.parseColor("#C88A2B")
         val unreachedPointColor = Color.parseColor("#66C88A2B")
         val points = FastingMilestone.entries.mapNotNull { milestone ->
             val position = milestone.hours * 10
-            if (position > 0 && position <= progressMax) {
+            if (milestone.hours <= goalHours && position > 0 && position <= progressMax) {
                 Notification.ProgressStyle.Point(position).setColor(
                     if (currentProgressUnits >= position) reachedPointColor else unreachedPointColor
                 )
@@ -403,9 +414,8 @@ class NotificationHelper @Inject constructor(
 
         val elapsedSeconds = java.time.Duration.between(lastEndedTime, now).seconds.coerceAtLeast(0L)
         val zone = ZoneId.systemDefault()
-        val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-        val endedStr = lastEndedTime.atZone(zone).format(timeFormatter)
-        val nextFastStr = lastEndedTime.plusSeconds(eatingHours * 3600L).atZone(zone).format(timeFormatter)
+        val endedStr = lastEndedTime.atZone(zone).format(NotificationTimeFormatter)
+        val nextFastStr = lastEndedTime.plusSeconds(eatingHours * 3600L).atZone(zone).format(NotificationTimeFormatter)
 
         val title = context.getString(R.string.notif_eating_title_format, planName)
         val body = context.getString(R.string.notif_eating_body_format, endedStr, nextFastStr)
@@ -640,10 +650,9 @@ class NotificationHelper @Inject constructor(
         if (!hasPostPermission()) return
         if (!settingsRepository.isEatingWindowReminderEnabled()) return
 
-        val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
         val endTimeStr = Instant.ofEpochMilli(windowEndMillis)
             .atZone(ZoneId.systemDefault())
-            .format(timeFormatter)
+            .format(NotificationTimeFormatter)
 
         val title = if (leadMinutes == 0) {
             context.getString(R.string.notif_eating_ready_title)

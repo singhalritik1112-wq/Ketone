@@ -23,9 +23,14 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleFossRelease
 
+      - name: Stage release APK
+        run: |
+          mkdir -p release-artifact
+          cp app/build/outputs/apk/foss/release/*-release*.apk release-artifact/Ketone.apk
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ketone-foss-release-apk
-          path: app/build/outputs/apk/foss/release/*.apk
+          name: Ketone
+          path: release-artifact/Ketone.apk
           if-no-files-found: error

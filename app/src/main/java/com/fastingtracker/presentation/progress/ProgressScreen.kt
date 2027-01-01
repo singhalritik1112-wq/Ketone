@@ -37,7 +37,7 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,8 +48,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -94,6 +92,7 @@ import com.fastingtracker.ui.components.KetoneDateTimePickerDialog
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
 import com.fastingtracker.ui.theme.KetonePrimaryButton
 import com.fastingtracker.ui.theme.KetoneSecondaryButton
+import com.fastingtracker.ui.theme.KetoneToastController
 import com.fastingtracker.ui.theme.LocalFastingColors
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
 import com.fastingtracker.ui.theme.LocalThemeStudioConfig
@@ -110,7 +109,7 @@ import kotlin.math.max
 
 private val HistoryDateFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd")
 private val HistoryTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
-private val MonthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy / MM")
+private val MonthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MM/yyyy", Locale.US)
 private val DayFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy")
 private val EditorTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MM-dd HH:mm")
 private val WeekdayLabelRes = listOf(
@@ -128,7 +127,6 @@ fun ProgressScreen(
     viewModel: ProgressViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val view = LocalView.current
     val studio = LocalThemeStudioConfig.current
@@ -145,17 +143,16 @@ fun ProgressScreen(
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                is ProgressEffect.ShowMessage -> snackbarHostState.showSnackbar(context.getString(effect.messageRes))
+                is ProgressEffect.ShowMessage -> KetoneToastController.show(context.getString(effect.messageRes))
                 is ProgressEffect.ShowValidationError -> editorValidationError = context.getString(effect.errorRes)
-                is ProgressEffect.ShowError -> snackbarHostState.showSnackbar(effect.message)
+                is ProgressEffect.ShowError -> KetoneToastController.show(effect.message)
             }
         }
     }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets.statusBars,
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        contentWindowInsets = WindowInsets.statusBars
     ) { padding ->
         when {
             uiState.isLoading -> {
@@ -500,9 +497,15 @@ private fun MetricCard(
         Column(modifier = Modifier.padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = MaterialTheme.colorScheme.primary
+                )
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelMedium,
@@ -510,13 +513,7 @@ private fun MetricCard(
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(end = 6.dp)
-                )
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = MaterialTheme.colorScheme.primary
+                    modifier = Modifier.weight(1f)
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -1191,7 +1188,7 @@ private fun SessionEditorSheet(
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(startTime.atZone(zone).format(EditorTimeFormatter), style = MaterialTheme.typography.titleSmall, color = resolved.bentoText)
-                            Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -1211,7 +1208,7 @@ private fun SessionEditorSheet(
                         Spacer(modifier = Modifier.height(4.dp))
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(endTime.atZone(zone).format(EditorTimeFormatter), style = MaterialTheme.typography.titleSmall, color = resolved.bentoText)
-                            Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(13.dp), tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }

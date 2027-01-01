@@ -44,7 +44,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -75,6 +74,7 @@ import com.fastingtracker.presentation.progress.ProgressScreen
 import com.fastingtracker.presentation.settings.SettingsScreen
 import com.fastingtracker.ui.theme.AppPrimaryBarHeight
 import com.fastingtracker.ui.theme.FastingTrackerTheme
+import com.fastingtracker.ui.theme.KetoneToastHost
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
 import com.fastingtracker.ui.theme.LocalThemeStudioConfig
 import com.fastingtracker.ui.theme.ThemeStudioScreen
@@ -127,7 +127,7 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             val appTheme by appViewModel.appTheme.collectAsStateWithLifecycle()
-            val studioConfig by ThemeStudioStore.config.collectAsState()
+            val studioConfig by ThemeStudioStore.config.collectAsStateWithLifecycle()
 
             FastingTrackerTheme(theme = appTheme, studioConfig = studioConfig) {
                 val resolvedColors = LocalResolvedThemeColors.current
@@ -379,5 +379,7 @@ fun MainScreen(
                 }
             }
         }
+
+        KetoneToastHost(modifier = Modifier.align(Alignment.BottomCenter))
     }
 }

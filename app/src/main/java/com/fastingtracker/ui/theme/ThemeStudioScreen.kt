@@ -39,6 +39,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -295,6 +296,7 @@ fun ThemeStudioScreen(
 
 @Composable
 private fun colorSlotLabel(slot: ThemeColorSlot): String = when (slot) {
+    ThemeColorSlot.RING_COLOR -> "Ring Color"
     ThemeColorSlot.BOTTOM_BAR_ACTIVE_ICON -> "Tab Active"
     ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> "Tab Inactive"
     ThemeColorSlot.BENTO_TEXT -> "Bento Text"
@@ -429,11 +431,11 @@ private fun StudioGroupCard(
             null
         }
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
+        Column(modifier = Modifier.padding(14.dp)) {
             KetoneSectionHeader(text = title)
+            Spacer(modifier = Modifier.height(8.dp))
+            HorizontalDivider(thickness = 0.75.dp, color = resolved.border)
+            Spacer(modifier = Modifier.height(8.dp))
             content()
         }
     }
@@ -462,6 +464,7 @@ private fun ColorsCategory(
                 title = "ACCENT & CONTROLS",
                 items = listOf(
                     ThemeColorSlot.ACCENT to "Accent",
+                    ThemeColorSlot.RING_COLOR to "Ring Color",
                     ThemeColorSlot.BIG_BUTTON to "Big Button",
                     ThemeColorSlot.SEGMENTED_ACTIVE to "Seg Active",
                     ThemeColorSlot.SEGMENTED_INACTIVE to "Seg Inactive",
@@ -1467,6 +1470,7 @@ private fun themeSlotColor(slot: ThemeColorSlot, resolved: ResolvedThemeColors):
     ThemeColorSlot.CARD_HEADER_TEXT -> resolved.cardHeaderText
     ThemeColorSlot.SUGGESTION_TEXT -> resolved.suggestionText
     ThemeColorSlot.RING_TRACK -> resolved.ringTrack
+    ThemeColorSlot.RING_COLOR -> resolved.ringColor
     ThemeColorSlot.BORDER -> resolved.border
     ThemeColorSlot.BOTTOM_BAR_ACTIVE_ICON -> resolved.bottomBarActiveIcon
     ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> resolved.bottomBarInactiveIcon
@@ -1500,6 +1504,7 @@ private fun themeColorSlotLabelRes(slot: ThemeColorSlot): Int = when (slot) {
     ThemeColorSlot.CARD_HEADER_TEXT -> R.string.studio_label_card_header
     ThemeColorSlot.SUGGESTION_TEXT -> R.string.studio_label_suggestion_text
     ThemeColorSlot.RING_TRACK -> R.string.studio_label_ring_track
+    ThemeColorSlot.RING_COLOR -> R.string.studio_label_accent
     ThemeColorSlot.BORDER -> R.string.studio_label_borders
     ThemeColorSlot.BOTTOM_BAR_ACTIVE_ICON -> R.string.studio_label_accent
     ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> R.string.studio_label_accent

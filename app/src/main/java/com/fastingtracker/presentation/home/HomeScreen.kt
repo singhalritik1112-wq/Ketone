@@ -38,7 +38,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
@@ -51,8 +51,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -71,6 +69,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.LocalContext
@@ -100,6 +99,7 @@ import com.fastingtracker.ui.components.FastingPlansSheet
 import com.fastingtracker.ui.components.KetoneDateTimePickerDialog
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
 import com.fastingtracker.ui.theme.KetonePrimaryButton
+import com.fastingtracker.ui.theme.KetoneToastController
 import com.fastingtracker.ui.theme.KetoneSecondaryButton
 import com.fastingtracker.ui.theme.AppPrimaryBarHeight
 import com.fastingtracker.ui.theme.LocalFastingColors
@@ -123,7 +123,6 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val view = LocalView.current
     val studio = LocalThemeStudioConfig.current
@@ -143,8 +142,8 @@ fun HomeScreen(
     LaunchedEffect(Unit) {
         viewModel.effects.collect { effect ->
             when (effect) {
-                is HomeEffect.ShowMessage -> snackbarHostState.showSnackbar(context.getString(effect.messageRes))
-                is HomeEffect.ShowPlanSwitched -> snackbarHostState.showSnackbar(
+                is HomeEffect.ShowMessage -> KetoneToastController.show(context.getString(effect.messageRes))
+                is HomeEffect.ShowPlanSwitched -> KetoneToastController.show(
                     context.getString(R.string.plan_switched_toast, effect.planName)
                 )
                 is HomeEffect.ShowCompletionSummary -> {
@@ -159,7 +158,7 @@ fun HomeScreen(
                 is HomeEffect.RequestInAppReview -> {
                     (context as? Activity)?.let { viewModel.requestInAppReview(it) }
                 }
-                is HomeEffect.ShowError -> snackbarHostState.showSnackbar(effect.message)
+                is HomeEffect.ShowError -> KetoneToastController.show(effect.message)
             }
         }
     }
@@ -173,8 +172,7 @@ fun HomeScreen(
 
     Scaffold(
         containerColor = Color.Transparent,
-        contentWindowInsets = WindowInsets.statusBars,
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        contentWindowInsets = WindowInsets.statusBars
     ) { padding ->
         when (val state = uiState) {
             is HomeUiState.Loading -> {
@@ -269,6 +267,10 @@ fun HomeScreen(
                     plan = state.selectedPlan,
                     currentStreak = state.currentStreak,
                     progressFraction = (p.progressPercent / 100f).coerceIn(0f, 1f),
+                    overtimeFraction = if (p.isGoalReached) {
+                        (p.overtimeSeconds.toFloat() / (p.targetMinutes * 60L).coerceAtLeast(1L).toFloat())
+                            .coerceIn(0f, 1f)
+                    } else 0f,
                     mainTimeText = formatHMS(displaySeconds),
                     subLabel = subLabel,
                     secondaryReadout = secondaryReadout,
@@ -465,7 +467,8 @@ private fun TimerScreenBody(
     onRingLongPress: (() -> Unit)? = null,
     onMilestoneTap: (Int) -> Unit,
     onLeftCardClick: () -> Unit,
-    onPrimaryAction: () -> Unit
+    onPrimaryAction: () -> Unit,
+    overtimeFraction: Float = 0f
 ) {
     val fastingColors = LocalFastingColors.current
     val studio = LocalThemeStudioConfig.current
@@ -574,10 +577,16 @@ private fun TimerScreenBody(
                 ),
             contentAlignment = Alignment.Center
         ) {
-            val startColor = if (isFasting) fastingColors.fastGradientStart else fastingColors.eatGradientStart
-            val endColor = if (isFasting) fastingColors.fastGradientEnd else fastingColors.eatGradientEnd
             val trackColor = fastingColors.ringTrack
             val canvasBg = MaterialTheme.colorScheme.background
+            val ringColor = resolved.ringColor
+            val overtimeColor = if (
+                resolved.background.luminance() < 0.5f || resolved.background == Color.Black
+            ) {
+                Color(0xFFFF453A)
+            } else {
+                Color(0xFFE53935)
+            }
 
             Box(
                 modifier = Modifier
@@ -589,7 +598,6 @@ private fun TimerScreenBody(
                         val topLeft = Offset(inset, inset)
                         val trackStroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                         val progressStroke = Stroke(width = strokeWidth, cap = StrokeCap.Round)
-                        val progressBrush = Brush.sweepGradient(listOf(startColor, endColor, startColor))
                         onDrawBehind {
                             drawArc(
                                 color = trackColor,
@@ -604,7 +612,7 @@ private fun TimerScreenBody(
                             if (progress > 0f) {
                                 rotate(degrees = -90f) {
                                     drawArc(
-                                        brush = progressBrush,
+                                        color = ringColor,
                                         startAngle = 0f,
                                         sweepAngle = 360f * progress,
                                         useCenter = false,
@@ -613,6 +621,17 @@ private fun TimerScreenBody(
                                         style = progressStroke
                                     )
                                 }
+                            }
+                            if (isFasting && overtimeFraction > 0f) {
+                                drawArc(
+                                    color = overtimeColor,
+                                    startAngle = -90f,
+                                    sweepAngle = 360f * overtimeFraction,
+                                    useCenter = false,
+                                    topLeft = topLeft,
+                                    size = arcSize,
+                                    style = progressStroke
+                                )
                             }
                         }
                     }
@@ -690,10 +709,10 @@ private fun TimerScreenBody(
                 }
             }
 
-            // Center Readout (clean, zero permanent "Tap to switch" clutter)
+            // Center Readout enclosed in compact pill matching the top plan selector
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(horizontal = 36.dp)
+                modifier = Modifier.padding(horizontal = 24.dp)
             ) {
                 Text(
                     text = subLabel,
@@ -702,24 +721,42 @@ private fun TimerScreenBody(
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Text(
-                    text = mainTimeText,
-                    style = MaterialTheme.typography.displayLarge,
-                    color = resolved.mainText
-                )
-                if (secondaryReadout != null) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = secondaryReadout,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = if (isGoalReached) FontWeight.Bold else FontWeight.Medium,
-                        color = when {
-                            isGoalReached -> MaterialTheme.colorScheme.tertiary
-                            isFasting -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.secondary
-                        },
-                        textAlign = TextAlign.Center
-                    )
+                Surface(
+                    shape = RoundedCornerShape(studio.pillCornerDp.dp),
+                    color = resolved.pill,
+                    border = if (studio.pillBorderDp > 0f) {
+                        BorderStroke(studio.pillBorderDp.dp, resolved.border)
+                    } else {
+                        null
+                    }
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = mainTimeText,
+                            style = MaterialTheme.typography.displaySmall.copy(
+                                fontFeatureSettings = "tnum",
+                                fontSize = 34.sp,
+                                fontWeight = FontWeight.Medium
+                            ),
+                            color = resolved.pillText,
+                            maxLines = 1
+                        )
+                        if (secondaryReadout != null) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = secondaryReadout,
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontFeatureSettings = "tnum"
+                                ),
+                                fontWeight = FontWeight.Medium,
+                                color = resolved.pillText.copy(alpha = 0.72f),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -814,22 +851,22 @@ private fun TimerScreenBody(
                 Column(modifier = Modifier.padding(14.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
+                        if (leftCardEditable) {
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
+                                tint = resolved.bentoText.copy(alpha = 0.55f)
+                            )
+                        }
                         Text(
                             text = leftCardLabel,
                             style = MaterialTheme.typography.labelSmall,
                             color = resolved.bentoText.copy(alpha = 0.65f)
                         )
-                        if (leftCardEditable) {
-                            Icon(
-                                imageVector = Icons.Rounded.Edit,
-                                contentDescription = null,
-                                modifier = Modifier.size(14.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        }
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
@@ -1298,7 +1335,6 @@ private fun EndFastConfirmationSheet(
     val resolved = LocalResolvedThemeColors.current
     var endTime by remember { mutableStateOf(Instant.now()) }
     var showEndPicker by remember { mutableStateOf(false) }
-    val buttonShape = RoundedCornerShape(studio.buttonCornerDp.dp)
     val elapsedSeconds = Duration.between(progress.startTime, endTime).seconds.coerceAtLeast(0L)
     val isUnderOneHour = elapsedSeconds < EndFastingUseCase.MIN_SAVE_SECONDS
 
@@ -1385,7 +1421,7 @@ private fun EndFastConfirmationSheet(
                                 color = resolved.bentoText
                             )
                             Icon(
-                                Icons.Rounded.Edit,
+                                Icons.Outlined.Edit,
                                 contentDescription = null,
                                 modifier = Modifier.size(14.dp),
                                 tint = MaterialTheme.colorScheme.primary
@@ -1396,21 +1432,17 @@ private fun EndFastConfirmationSheet(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     KetoneSecondaryButton(
                         text = stringResource(R.string.cancel),
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f)
                     )
-                    AccentPillButton(
+                    KetonePrimaryButton(
                         text = stringResource(R.string.end_fast),
                         onClick = { onConfirmEnd(endTime, null, null) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(AppPrimaryBarHeight),
-                        shape = buttonShape
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }

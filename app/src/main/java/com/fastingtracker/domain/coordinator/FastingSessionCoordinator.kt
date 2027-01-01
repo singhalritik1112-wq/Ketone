@@ -119,27 +119,40 @@ class FastingSessionCoordinator @Inject constructor(
         now: Instant = Instant.now()
     ) {
         val progress = getCurrentFastingProgress(now)
+        val liveUpdatesEnabled = runCatching { notificationHelper.areLiveUpdatesEnabled() }
+            .getOrDefault(true)
         if (progress != null) {
-            runCatching { notificationHelper.showOngoingLiveUpdate(progress) }
-                .onFailure { Log.w(TAG, "Failed to update live notification", it) }
-            if (rescheduleAlarms) {
-                runCatching {
-                    alarmScheduler.cancelEatingWindowReminder()
-                    alarmScheduler.scheduleSessionAlarms(
-                        sessionId = progress.sessionId,
-                        startTime = progress.startTime,
-                        fastingHours = progress.fastingHours
-                    )
-                }.onFailure { Log.w(TAG, "Failed to schedule alarms", it) }
+            if (liveUpdatesEnabled) {
+                runCatching { notificationHelper.showOngoingLiveUpdate(progress) }
+                    .onFailure { Log.w(TAG, "Failed to update live notification", it) }
+                if (rescheduleAlarms) {
+                    runCatching {
+                        alarmScheduler.cancelEatingWindowReminder()
+                        alarmScheduler.scheduleSessionAlarms(
+                            sessionId = progress.sessionId,
+                            startTime = progress.startTime,
+                            fastingHours = progress.fastingHours
+                        )
+                    }.onFailure { Log.w(TAG, "Failed to schedule alarms", it) }
+                }
+                runCatching { LiveUpdateRefreshWorker.enqueue(context) }
+                    .onFailure { Log.w(TAG, "Failed to enqueue refresh worker", it) }
+            } else {
+                runCatching { alarmScheduler.cancelAllAlarmsForSession(progress.sessionId) }
+                runCatching { alarmScheduler.cancelEatingWindowReminder() }
+                runCatching { notificationHelper.cancelOngoingNotification() }
+                runCatching { LiveUpdateRefreshWorker.cancel(context) }
             }
-            runCatching { LiveUpdateRefreshWorker.enqueue(context) }
-                .onFailure { Log.w(TAG, "Failed to enqueue refresh worker", it) }
         } else {
             if (rescheduleAlarms) {
                 runCatching { syncEatingWindowReminder(now) }
                     .onFailure { Log.w(TAG, "Failed to sync eating-window reminder", it) }
             }
-            val showingEatingIsland = tryShowEatingWindowIsland(now)
+            val showingEatingIsland = if (liveUpdatesEnabled) {
+                tryShowEatingWindowIsland(now)
+            } else {
+                false
+            }
             if (showingEatingIsland) {
                 runCatching { LiveUpdateRefreshWorker.enqueue(context) }
                     .onFailure { Log.w(TAG, "Failed to enqueue eating refresh worker", it) }

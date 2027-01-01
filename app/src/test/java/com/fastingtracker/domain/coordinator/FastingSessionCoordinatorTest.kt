@@ -68,6 +68,7 @@ class FastingSessionCoordinatorTest {
     fun setup() {
         coEvery { settingsRepo.isEatingWindowReminderEnabled() } returns false
         coEvery { settingsRepo.getEatingWindowReminderLeadMinutes() } returns 30
+        coEvery { notifHelper.areLiveUpdatesEnabled() } returns true
         coordinator = FastingSessionCoordinator(
             context = context,
             startFastingUseCase = startUseCase,
@@ -223,6 +224,7 @@ class FastingSessionCoordinatorTest {
 
         coEvery { settingsRepo.isEatingWindowReminderEnabled() } returns true
         coEvery { settingsRepo.getEatingWindowReminderLeadMinutes() } returns 30
+        coEvery { notifHelper.areLiveUpdatesEnabled() } returns true
         coEvery { sessionRepo.getActiveSession() } returns activeSession
         coEvery { endUseCase(now, 4, null) } returns Result.success(EndFastOutcome.Saved(savedSession))
         coEvery { getProgress(any()) } returns null

@@ -1,7 +1,12 @@
 package com.fastingtracker.ui.theme
 
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -11,19 +16,25 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -37,6 +48,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
@@ -57,6 +70,7 @@ enum class ThemeColorSlot(val prefKey: String) {
     CARD_HEADER_TEXT("cardHeaderTextHex"),
     SUGGESTION_TEXT("suggestionTextHex"),
     RING_TRACK("ringTrackHex"),
+    RING_COLOR("ringColorHex"),
     BORDER("borderHex"),
     BOTTOM_BAR_ACTIVE_ICON("bottomBarActiveIconHex"),
     BOTTOM_BAR_INACTIVE_ICON("bottomBarInactiveIconHex"),
@@ -115,6 +129,7 @@ data class ThemeStudioConfig(
     val cardHeaderTextHex: String? = null,
     val suggestionTextHex: String? = null,
     val ringTrackHex: String? = null,
+    val ringColorHex: String? = null,
     val borderHex: String? = null,
     val bottomBarActiveIconHex: String? = null,
     val bottomBarInactiveIconHex: String? = null,
@@ -162,7 +177,7 @@ data class ThemeStudioConfig(
             return accentHex != null || backgroundHex != null || bottomBarHex != null ||
                 cardHex != null || bentoHex != null || pillHex != null ||
                 mainTextHex != null || cardHeaderTextHex != null || suggestionTextHex != null ||
-                ringTrackHex != null || borderHex != null ||
+                ringTrackHex != null || ringColorHex != null || borderHex != null ||
                 bottomBarActiveIconHex != null || bottomBarInactiveIconHex != null ||
                 bentoTextHex != null || buttonTextHex != null ||
                 segmentedActiveTextHex != null || segmentedInactiveTextHex != null ||
@@ -206,6 +221,7 @@ data class ThemeStudioConfig(
         ThemeColorSlot.CARD_HEADER_TEXT -> cardHeaderTextHex
         ThemeColorSlot.SUGGESTION_TEXT -> suggestionTextHex
         ThemeColorSlot.RING_TRACK -> ringTrackHex
+        ThemeColorSlot.RING_COLOR -> ringColorHex
         ThemeColorSlot.BORDER -> borderHex
         ThemeColorSlot.BOTTOM_BAR_ACTIVE_ICON -> bottomBarActiveIconHex
         ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> bottomBarInactiveIconHex
@@ -239,6 +255,7 @@ data class ThemeStudioConfig(
         ThemeColorSlot.CARD_HEADER_TEXT -> copy(cardHeaderTextHex = hex)
         ThemeColorSlot.SUGGESTION_TEXT -> copy(suggestionTextHex = hex)
         ThemeColorSlot.RING_TRACK -> copy(ringTrackHex = hex)
+        ThemeColorSlot.RING_COLOR -> copy(ringColorHex = hex)
         ThemeColorSlot.BORDER -> copy(borderHex = hex)
         ThemeColorSlot.BOTTOM_BAR_ACTIVE_ICON -> copy(bottomBarActiveIconHex = hex)
         ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON -> copy(bottomBarInactiveIconHex = hex)
@@ -318,6 +335,7 @@ data class ResolvedThemeColors(
     val cardHeaderText: Color,
     val suggestionText: Color,
     val ringTrack: Color,
+    val ringColor: Color,
     val border: Color,
     val bentoText: Color,
     val buttonText: Color,
@@ -377,6 +395,7 @@ internal fun resolveThemeColors(dark: Boolean, config: ThemeStudioConfig): Resol
     val ringTrack = if (isExtraDark) Color(0xFF1E1E24) else {
         override(config.ringTrackHex) ?: if (dark) Color(0xFF2B2B31) else Color(0xFFDFDFE4)
     }
+    val ringColor = override(config.ringColorHex) ?: accent
     val border = if (isExtraDark) Color(0xFF2A2A32) else {
         override(config.borderHex) ?: if (dark) Color(0xFF2A2A30) else Color(0xFFE2E2E7)
     }
@@ -439,6 +458,7 @@ internal fun resolveThemeColors(dark: Boolean, config: ThemeStudioConfig): Resol
         cardHeaderText = cardHeaderText,
         suggestionText = suggestionText,
         ringTrack = ringTrack,
+        ringColor = ringColor,
         border = border,
         bentoText = bentoText,
         buttonText = buttonText,
@@ -473,6 +493,7 @@ private val DefaultResolvedLightColors = ResolvedThemeColors(
     cardHeaderText = Color(0xFF111113),
     suggestionText = Color(0xFF636369),
     ringTrack = Color(0xFFDFDFE4),
+    ringColor = Color(0xFF000000),
     border = Color(0xFFE2E2E7),
     bentoText = Color(0xFF111113),
     buttonText = Color.White,
@@ -655,6 +676,76 @@ fun KetoneSecondaryButton(
     }
 }
 
+data class KetoneToast(val id: Long, val message: String)
+
+object KetoneToastController {
+    private val _toast = MutableStateFlow<KetoneToast?>(null)
+    val toast: StateFlow<KetoneToast?> = _toast
+    private var nextId = 0L
+
+    fun show(message: String) {
+        if (message.isBlank()) return
+        _toast.value = KetoneToast(++nextId, message)
+    }
+
+    fun dismiss(id: Long? = null) {
+        val current = _toast.value ?: return
+        if (id == null || current.id == id) _toast.value = null
+    }
+}
+
+@Composable
+fun KetoneToastHost(modifier: Modifier = Modifier) {
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
+    val active by KetoneToastController.toast.collectAsStateWithLifecycle()
+    var displayed by remember { mutableStateOf<KetoneToast?>(null) }
+    LaunchedEffect(active?.id) {
+        val current = active
+        if (current != null) {
+            displayed = current
+            delay(2400L)
+            KetoneToastController.dismiss(current.id)
+        }
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(
+                start = studio.viewportMarginDp.dp,
+                end = studio.viewportMarginDp.dp,
+                bottom = AppPrimaryBarHeight + 28.dp
+            ),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        AnimatedVisibility(
+            visible = active != null,
+            enter = fadeIn(tween(180)) + slideInVertically(tween(220)) { it / 3 },
+            exit = fadeOut(tween(160)) + slideOutVertically(tween(180)) { it / 3 }
+        ) {
+            displayed?.let { toast ->
+                Surface(
+                    shape = CircleShape,
+                    color = resolved.card,
+                    border = BorderStroke(1.dp, resolved.border),
+                    modifier = Modifier.shadow(6.dp, CircleShape, clip = false)
+                ) {
+                    Text(
+                        text = toast.message,
+                        color = resolved.mainText,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
 fun parseHexColor(hex: String): Color? {
     val cleaned = hex.trim().removePrefix("#")
     if (cleaned.length != 6) return null
@@ -715,6 +806,7 @@ object ThemeStudioStore {
             cardHeaderTextHex = readHex(ThemeColorSlot.CARD_HEADER_TEXT),
             suggestionTextHex = readHex(ThemeColorSlot.SUGGESTION_TEXT),
             ringTrackHex = readHex(ThemeColorSlot.RING_TRACK),
+            ringColorHex = readHex(ThemeColorSlot.RING_COLOR),
             borderHex = readHex(ThemeColorSlot.BORDER),
             bottomBarActiveIconHex = readHex(ThemeColorSlot.BOTTOM_BAR_ACTIVE_ICON),
             bottomBarInactiveIconHex = readHex(ThemeColorSlot.BOTTOM_BAR_INACTIVE_ICON),
@@ -870,6 +962,7 @@ object ThemeStudioStore {
             cardHeaderTextHex = live.cardHeaderText.toHexRgb(),
             suggestionTextHex = live.suggestionText.toHexRgb(),
             ringTrackHex = live.ringTrack.toHexRgb(),
+            ringColorHex = live.ringColor.toHexRgb(),
             borderHex = live.border.toHexRgb(),
             bottomBarActiveIconHex = live.bottomBarActiveIcon.toHexRgb(),
             bottomBarInactiveIconHex = live.bottomBarInactiveIcon.toHexRgb(),

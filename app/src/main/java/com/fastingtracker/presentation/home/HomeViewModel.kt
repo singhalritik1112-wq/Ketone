@@ -21,11 +21,14 @@ import com.fastingtracker.domain.util.StreakCalculator
 import com.fastingtracker.review.ReviewPromptManager
 import com.fastingtracker.util.TickerProvider
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
@@ -50,12 +53,22 @@ class HomeViewModel @Inject constructor(
     private val _effects = Channel<HomeEffect>(Channel.BUFFERED)
     val effects: Flow<HomeEffect> = _effects.receiveAsFlow()
 
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val activeTicker = sessionRepository.observeActiveSession()
+        .flatMapLatest { active ->
+            if (active != null) {
+                tickerProvider.ticker(1000L).onStart { emit(Unit) }
+            } else {
+                flowOf(Unit)
+            }
+        }
+
     val uiState: StateFlow<HomeUiState> = combine(
         sessionRepository.observeActiveSession(),
         planRepository.observeAllPlans(),
         sessionRepository.observeAllSessions(),
         settingsRepository.observeSelectedPlanId(),
-        tickerProvider.ticker(1000L).onStart { emit(Unit) }
+        activeTicker
     ) { activeSession, plans, allSessions, savedPlanId, _ ->
         val now = Instant.now()
         val completedSessions = allSessions.filter { it.endTime != null }

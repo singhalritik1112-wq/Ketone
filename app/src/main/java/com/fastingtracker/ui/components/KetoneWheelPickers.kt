@@ -63,6 +63,8 @@ private val MonthShortNames = listOf(
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
 )
 private val WheelYears = (2020..2035).toList()
+private val DateTimePreviewFormatter: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("dd MMMM yyyy · h:mm a", Locale.US)
 
 @Composable
 fun KetoneWheelColumn(
@@ -461,11 +463,8 @@ fun KetoneDateTimePickerDialog(
     }
     var selectedTime by remember(initialInstant) { mutableStateOf(initialDateTime.toLocalTime()) }
     var selectedTab by remember(initialInstant) { mutableIntStateOf(1) }
-    val previewFormatter = remember {
-        DateTimeFormatter.ofPattern("d MMMM yyyy · h:mm a", Locale.getDefault())
-    }
     val preview = remember(selectedDate, selectedTime) {
-        LocalDateTime.of(selectedDate, selectedTime).format(previewFormatter)
+        LocalDateTime.of(selectedDate, selectedTime).format(DateTimePreviewFormatter)
     }
 
     ModalBottomSheet(

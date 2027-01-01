@@ -82,3 +82,11 @@
     public static **[] values();
     public static ** valueOf(java.lang.String);
 }
+
+# Strip verbose/debug/info/warn logging from release builds (zero-telemetry + smaller/faster code)
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+    public static int w(...);
+}

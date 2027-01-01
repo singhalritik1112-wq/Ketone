@@ -29,8 +29,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,6 +53,7 @@ import com.fastingtracker.ui.theme.AppControlBarHeight
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
 import com.fastingtracker.ui.theme.KetoneSectionHeader
 import com.fastingtracker.ui.theme.KetoneSwitch
+import com.fastingtracker.ui.theme.KetoneToastController
 import com.fastingtracker.ui.theme.LocalFastingColors
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
 import com.fastingtracker.ui.theme.LocalThemeStudioConfig
@@ -66,7 +65,6 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val snackbarHostState = remember { SnackbarHostState() }
     val context = LocalContext.current
     val fastingColors = LocalFastingColors.current
     val studio = LocalThemeStudioConfig.current
@@ -84,19 +82,18 @@ fun SettingsScreen(
         viewModel.effects.collect { effect ->
             when (effect) {
                 is SettingsEffect.ExportSuccess ->
-                    snackbarHostState.showSnackbar(context.getString(R.string.export_success))
+                    KetoneToastController.show(context.getString(R.string.export_success))
                 is SettingsEffect.ImportSuccess ->
-                    snackbarHostState.showSnackbar(context.getString(R.string.import_success, effect.plans, effect.sessions))
+                    KetoneToastController.show(context.getString(R.string.import_success, effect.plans, effect.sessions))
                 is SettingsEffect.BackupError ->
-                    snackbarHostState.showSnackbar(context.getString(R.string.backup_error, effect.reason))
+                    KetoneToastController.show(context.getString(R.string.backup_error, effect.reason))
             }
         }
     }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        contentWindowInsets = WindowInsets.statusBars,
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        contentWindowInsets = WindowInsets.statusBars
     ) { padding ->
         if (uiState.isLoading) {
             Box(

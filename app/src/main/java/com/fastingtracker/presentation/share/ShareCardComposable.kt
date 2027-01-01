@@ -30,7 +30,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Tune
@@ -106,6 +106,7 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.ConcurrentHashMap
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.cos
@@ -133,6 +134,8 @@ private data class ShareCardPalette(
     val milestoneGold: Color,
     val milestoneGoldSoftBg: Color,
     val ringTrack: Color,
+    val ringColor: Color,
+    val overtimeColor: Color,
     val heatmap0: Color,
     val heatmap1: Color,
     val heatmap2: Color,
@@ -163,6 +166,14 @@ private fun liveShareCardPalette(): ShareCardPalette {
     val heatmap1 = lerp(ringTrack, accent, 0.34f)
     val heatmap2 = lerp(ringTrack, accent, 0.67f)
     val accentText = if (accent.luminance() > 0.72f) resolved.mainText else Color.White
+    val ringColor = resolved.ringColor
+    val overtimeColor = if (
+        resolved.background.luminance() < 0.5f || resolved.background == Color.Black
+    ) {
+        Color(0xFFFF453A)
+    } else {
+        Color(0xFFE53935)
+    }
     return ShareCardPalette(
         background = resolved.background,
         ambientGlow = accent.copy(alpha = 0.10f),
@@ -184,6 +195,8 @@ private fun liveShareCardPalette(): ShareCardPalette {
         milestoneGold = accent,
         milestoneGoldSoftBg = accent.copy(alpha = 0.16f),
         ringTrack = ringTrack,
+        ringColor = ringColor,
+        overtimeColor = overtimeColor,
         heatmap0 = ringTrack,
         heatmap1 = heatmap1,
         heatmap2 = heatmap2,
@@ -193,6 +206,13 @@ private fun liveShareCardPalette(): ShareCardPalette {
 }
 
 private val TabularNumStyle = ComposeTextStyle(fontFeatureSettings = "tnum")
+private val ShareCardTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
+private val LocalizedFormatterCache = ConcurrentHashMap<String, DateTimeFormatter>()
+
+private fun localizedFormatter(pattern: String, locale: Locale): DateTimeFormatter {
+    val key = "${locale.toLanguageTag()}|$pattern"
+    return LocalizedFormatterCache.getOrPut(key) { DateTimeFormatter.ofPattern(pattern, locale) }
+}
 
 @Composable
 fun defaultShareCardTheme(): ShareCardTheme =
@@ -305,7 +325,7 @@ fun ShareCardPeekDialog(
                             HorizontalDivider(color = LocalFastingColors.current.cardBorder)
                             PeekMenuRow(
                                 label = stringResource(R.string.share_edit_record),
-                                icon = Icons.Rounded.Edit,
+                                icon = Icons.Outlined.Edit,
                                 tint = MaterialTheme.colorScheme.onSurface,
                                 onClick = {
                                     onDismiss()
@@ -781,10 +801,9 @@ private fun InProgressCardBody(
     isStory: Boolean
 ) {
     val ringDiameter = if (isStory) 222.dp else 196.dp
-    val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm") }
     val zone = ZoneId.systemDefault()
-    val startClock = data.startTime.atZone(zone).format(timeFormatter)
-    val targetClock = data.targetEndTime.atZone(zone).format(timeFormatter)
+    val startClock = data.startTime.atZone(zone).format(ShareCardTimeFormatter)
+    val targetClock = data.targetEndTime.atZone(zone).format(ShareCardTimeFormatter)
 
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -893,14 +912,9 @@ private fun ShareStaticRing(
             )
 
             if (data.progressFraction > 0.001f) {
-                val colors = if (data.isGoalReached) {
-                    listOf(palette.fastPrimary, palette.milestoneGold, palette.fastGradientEnd)
-                } else {
-                    listOf(palette.fastPrimary, palette.fastGradientEnd, palette.fastPrimary)
-                }
                 rotate(degrees = -90f) {
                     drawArc(
-                        brush = Brush.sweepGradient(colors),
+                        color = palette.ringColor,
                         startAngle = 0f,
                         sweepAngle = 360f * data.progressFraction,
                         useCenter = false,
@@ -909,6 +923,21 @@ private fun ShareStaticRing(
                         style = Stroke(width = strokePx, cap = StrokeCap.Round)
                     )
                 }
+            }
+            val overtimeFraction = if (data.isGoalReached) {
+                ((data.elapsedSeconds - data.targetSeconds).toFloat() /
+                    data.targetSeconds.coerceAtLeast(1L).toFloat()).coerceIn(0f, 1f)
+            } else 0f
+            if (overtimeFraction > 0f) {
+                drawArc(
+                    color = palette.overtimeColor,
+                    startAngle = -90f,
+                    sweepAngle = 360f * overtimeFraction,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = arcSize,
+                    style = Stroke(width = strokePx, cap = StrokeCap.Round)
+                )
             }
         }
 
@@ -1693,7 +1722,7 @@ private fun formatShortLocalizedDate(date: LocalDate, locale: Locale): String {
         "es", "fr" -> "d MMM"
         else -> "MMM d"
     }
-    return date.format(DateTimeFormatter.ofPattern(pattern, locale))
+    return date.format(localizedFormatter(pattern, locale))
 }
 
 private fun formatLocalizedSpan(start: Instant, end: Instant, locale: Locale): String {
@@ -1705,7 +1734,7 @@ private fun formatLocalizedSpan(start: Instant, end: Instant, locale: Locale): S
         "es", "fr" -> "d MMM, HH:mm"
         else -> "MMM d, HH:mm"
     }
-    val formatter = DateTimeFormatter.ofPattern(pattern, locale)
+    val formatter = localizedFormatter(pattern, locale)
     return "${start.atZone(zone).format(formatter)} → ${end.atZone(zone).format(formatter)}"
 }
 
@@ -1716,7 +1745,7 @@ private fun formatLocalizedMonthTitle(month: YearMonth, locale: Locale): String 
         "ko" -> "yyyy년 M월"
         else -> "MMMM yyyy"
     }
-    return month.format(DateTimeFormatter.ofPattern(pattern, locale))
+    return month.format(localizedFormatter(pattern, locale))
 }
 
 /**
