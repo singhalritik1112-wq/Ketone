@@ -5,14 +5,20 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -28,6 +34,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -35,6 +42,7 @@ import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
 
 val AppPrimaryBarHeight = 56.dp
+val AppControlBarHeight = 40.dp
 val AppPrimaryBarHorizontalPadding = 24.dp
 val AppFloatingBarClearance = 92.dp
 
@@ -62,7 +70,13 @@ enum class ThemeColorSlot(val prefKey: String) {
     SWITCH_KNOB("switchKnobHex"),
     SEGMENTED_ACTIVE_TEXT("segmentedActiveTextHex"),
     SEGMENTED_INACTIVE_TEXT("segmentedInactiveTextHex"),
-    PILL_TEXT("pillTextHex")
+    PILL_TEXT("pillTextHex"),
+    FASTING_WINDOW_BAR("fastingWindowBarHex"),
+    EATING_WINDOW_BAR("eatingWindowBarHex"),
+    PRIMARY_BUTTON("primaryButtonHex"),
+    PRIMARY_BUTTON_TEXT("primaryButtonTextHex"),
+    SECONDARY_BUTTON("secondaryButtonHex"),
+    SECONDARY_BUTTON_TEXT("secondaryButtonTextHex")
 }
 
 enum class ThemeBorderSlot(val prefKey: String) {
@@ -82,7 +96,9 @@ enum class ThemeCornerSlot(val prefKey: String) {
     SEGMENTED("segmentedCornerDp"),
     BENTO("bentoCornerDp"),
     BOTTOM_BAR("bottomBarCornerDp"),
-    SHEET("sheetCornerDp")
+    SHEET("sheetCornerDp"),
+    PRIMARY_BUTTON("primaryButtonCornerDp"),
+    SECONDARY_BUTTON("secondaryButtonCornerDp")
 }
 
 @Immutable
@@ -107,6 +123,12 @@ data class ThemeStudioConfig(
     val segmentedActiveTextHex: String? = null,
     val segmentedInactiveTextHex: String? = null,
     val pillTextHex: String? = null,
+    val fastingWindowBarHex: String? = null,
+    val eatingWindowBarHex: String? = null,
+    val primaryButtonHex: String? = null,
+    val primaryButtonTextHex: String? = null,
+    val secondaryButtonHex: String? = null,
+    val secondaryButtonTextHex: String? = null,
     val bigButtonHex: String? = null,
     val segmentedActiveHex: String? = null,
     val segmentedInactiveHex: String? = null,
@@ -122,6 +144,8 @@ data class ThemeStudioConfig(
     val switchBorderDp: Float = 0f,
     val cardCornerDp: Float = 20f,
     val buttonCornerDp: Float = 28f,
+    val primaryButtonCornerDp: Float = 20f,
+    val secondaryButtonCornerDp: Float = 20f,
     val pillCornerDp: Float = 24f,
     val segmentedCornerDp: Float = 24f,
     val bentoCornerDp: Float = 20f,
@@ -143,6 +167,9 @@ data class ThemeStudioConfig(
                 bentoTextHex != null || buttonTextHex != null ||
                 segmentedActiveTextHex != null || segmentedInactiveTextHex != null ||
                 pillTextHex != null ||
+                fastingWindowBarHex != null || eatingWindowBarHex != null ||
+                primaryButtonHex != null || primaryButtonTextHex != null ||
+                secondaryButtonHex != null || secondaryButtonTextHex != null ||
                 bigButtonHex != null || segmentedActiveHex != null ||
                 segmentedInactiveHex != null || switchActiveTrackHex != null ||
                 switchInactiveTrackHex != null || switchKnobHex != null ||
@@ -156,6 +183,8 @@ data class ThemeStudioConfig(
                 switchBorderDp != defaults.switchBorderDp ||
                 cardCornerDp != defaults.cardCornerDp ||
                 buttonCornerDp != defaults.buttonCornerDp ||
+                primaryButtonCornerDp != defaults.primaryButtonCornerDp ||
+                secondaryButtonCornerDp != defaults.secondaryButtonCornerDp ||
                 pillCornerDp != defaults.pillCornerDp ||
                 segmentedCornerDp != defaults.segmentedCornerDp ||
                 bentoCornerDp != defaults.bentoCornerDp ||
@@ -191,6 +220,12 @@ data class ThemeStudioConfig(
         ThemeColorSlot.SEGMENTED_ACTIVE_TEXT -> segmentedActiveTextHex
         ThemeColorSlot.SEGMENTED_INACTIVE_TEXT -> segmentedInactiveTextHex
         ThemeColorSlot.PILL_TEXT -> pillTextHex
+        ThemeColorSlot.FASTING_WINDOW_BAR -> fastingWindowBarHex
+        ThemeColorSlot.EATING_WINDOW_BAR -> eatingWindowBarHex
+        ThemeColorSlot.PRIMARY_BUTTON -> primaryButtonHex
+        ThemeColorSlot.PRIMARY_BUTTON_TEXT -> primaryButtonTextHex
+        ThemeColorSlot.SECONDARY_BUTTON -> secondaryButtonHex
+        ThemeColorSlot.SECONDARY_BUTTON_TEXT -> secondaryButtonTextHex
     }
 
     fun withColorSlot(slot: ThemeColorSlot, hex: String?): ThemeStudioConfig = when (slot) {
@@ -218,6 +253,12 @@ data class ThemeStudioConfig(
         ThemeColorSlot.SEGMENTED_ACTIVE_TEXT -> copy(segmentedActiveTextHex = hex)
         ThemeColorSlot.SEGMENTED_INACTIVE_TEXT -> copy(segmentedInactiveTextHex = hex)
         ThemeColorSlot.PILL_TEXT -> copy(pillTextHex = hex)
+        ThemeColorSlot.FASTING_WINDOW_BAR -> copy(fastingWindowBarHex = hex)
+        ThemeColorSlot.EATING_WINDOW_BAR -> copy(eatingWindowBarHex = hex)
+        ThemeColorSlot.PRIMARY_BUTTON -> copy(primaryButtonHex = hex)
+        ThemeColorSlot.PRIMARY_BUTTON_TEXT -> copy(primaryButtonTextHex = hex)
+        ThemeColorSlot.SECONDARY_BUTTON -> copy(secondaryButtonHex = hex)
+        ThemeColorSlot.SECONDARY_BUTTON_TEXT -> copy(secondaryButtonTextHex = hex)
     }
 
     fun borderDpFor(slot: ThemeBorderSlot): Float = when (slot) {
@@ -248,6 +289,8 @@ data class ThemeStudioConfig(
         ThemeCornerSlot.BENTO -> bentoCornerDp
         ThemeCornerSlot.BOTTOM_BAR -> bottomBarCornerDp
         ThemeCornerSlot.SHEET -> sheetCornerDp
+        ThemeCornerSlot.PRIMARY_BUTTON -> primaryButtonCornerDp
+        ThemeCornerSlot.SECONDARY_BUTTON -> secondaryButtonCornerDp
     }
 
     fun withCornerDp(slot: ThemeCornerSlot, dp: Float): ThemeStudioConfig = when (slot) {
@@ -258,6 +301,8 @@ data class ThemeStudioConfig(
         ThemeCornerSlot.BENTO -> copy(bentoCornerDp = dp)
         ThemeCornerSlot.BOTTOM_BAR -> copy(bottomBarCornerDp = dp)
         ThemeCornerSlot.SHEET -> copy(sheetCornerDp = dp)
+        ThemeCornerSlot.PRIMARY_BUTTON -> copy(primaryButtonCornerDp = dp)
+        ThemeCornerSlot.SECONDARY_BUTTON -> copy(secondaryButtonCornerDp = dp)
     }
 }
 
@@ -286,7 +331,13 @@ data class ResolvedThemeColors(
     val switchInactiveTrack: Color,
     val switchKnob: Color,
     val bottomBarActiveIcon: Color,
-    val bottomBarInactiveIcon: Color
+    val bottomBarInactiveIcon: Color,
+    val fastingWindowBar: Color,
+    val eatingWindowBar: Color,
+    val primaryButton: Color,
+    val primaryButtonText: Color,
+    val secondaryButton: Color,
+    val secondaryButtonText: Color
 )
 
 internal fun resolveThemeColors(dark: Boolean, config: ThemeStudioConfig): ResolvedThemeColors {
@@ -363,6 +414,20 @@ internal fun resolveThemeColors(dark: Boolean, config: ThemeStudioConfig): Resol
     }
     val bottomBarActiveIcon = override(config.bottomBarActiveIconHex) ?: accent
     val bottomBarInactiveIcon = override(config.bottomBarInactiveIconHex) ?: suggestionText
+    val fastingWindowBar = override(config.fastingWindowBarHex) ?: accent
+    val eatingWindowBar = override(config.eatingWindowBarHex) ?: when {
+        isExtraDark -> Color(0xFF3A3A3C)
+        dark -> Color(0xFF48484A)
+        else -> Color(0xFFC7C7CC)
+    }
+    val primaryButton = override(config.primaryButtonHex) ?: accent
+    val primaryButtonText = override(config.primaryButtonTextHex) ?: if (primaryButton.luminance() > 0.72f) {
+        Color(0xFF111113)
+    } else {
+        Color.White
+    }
+    val secondaryButton = override(config.secondaryButtonHex) ?: Color.Transparent
+    val secondaryButtonText = override(config.secondaryButtonTextHex) ?: mainText
     return ResolvedThemeColors(
         accent = accent,
         background = background,
@@ -387,7 +452,13 @@ internal fun resolveThemeColors(dark: Boolean, config: ThemeStudioConfig): Resol
         switchInactiveTrack = switchInactiveTrack,
         switchKnob = switchKnob,
         bottomBarActiveIcon = bottomBarActiveIcon,
-        bottomBarInactiveIcon = bottomBarInactiveIcon
+        bottomBarInactiveIcon = bottomBarInactiveIcon,
+        fastingWindowBar = fastingWindowBar,
+        eatingWindowBar = eatingWindowBar,
+        primaryButton = primaryButton,
+        primaryButtonText = primaryButtonText,
+        secondaryButton = secondaryButton,
+        secondaryButtonText = secondaryButtonText
     )
 }
 
@@ -415,7 +486,13 @@ private val DefaultResolvedLightColors = ResolvedThemeColors(
     switchInactiveTrack = Color(0xFFD4D4DA),
     switchKnob = Color.White,
     bottomBarActiveIcon = Color(0xFF000000),
-    bottomBarInactiveIcon = Color(0xFF636369)
+    bottomBarInactiveIcon = Color(0xFF636369),
+    fastingWindowBar = Color(0xFF000000),
+    eatingWindowBar = Color(0xFFC7C7CC),
+    primaryButton = Color(0xFF000000),
+    primaryButtonText = Color.White,
+    secondaryButton = Color.Transparent,
+    secondaryButtonText = Color(0xFF111113)
 )
 
 val LocalThemeStudioConfig = staticCompositionLocalOf { ThemeStudioConfig() }
@@ -491,6 +568,93 @@ fun KetoneSwitch(
     }
 }
 
+
+@Composable
+fun KetonePrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .height(AppControlBarHeight)
+            .alpha(if (enabled) 1f else 0.45f),
+        shape = RoundedCornerShape(studio.primaryButtonCornerDp.dp),
+        color = resolved.primaryButton,
+        border = if (studio.buttonBorderDp > 0f) {
+            BorderStroke(studio.buttonBorderDp.dp, resolved.border)
+        } else {
+            null
+        }
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(PaddingValues(horizontal = 16.dp, vertical = 0.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                color = resolved.primaryButtonText,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
+@Composable
+fun KetoneSecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
+    val hasFill = studio.secondaryButtonHex != null
+    val border = when {
+        !hasFill -> BorderStroke(maxOf(studio.buttonBorderDp, 1f).dp, resolved.border)
+        studio.buttonBorderDp > 0f -> BorderStroke(studio.buttonBorderDp.dp, resolved.border)
+        else -> null
+    }
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .height(AppControlBarHeight)
+            .alpha(if (enabled) 1f else 0.45f),
+        shape = RoundedCornerShape(studio.secondaryButtonCornerDp.dp),
+        color = resolved.secondaryButton,
+        border = border
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(PaddingValues(horizontal = 16.dp, vertical = 0.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                color = resolved.secondaryButtonText,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                textAlign = TextAlign.Center
+            )
+        }
+    }
+}
+
 fun parseHexColor(hex: String): Color? {
     val cleaned = hex.trim().removePrefix("#")
     if (cleaned.length != 6) return null
@@ -559,6 +723,12 @@ object ThemeStudioStore {
             segmentedActiveTextHex = readHex(ThemeColorSlot.SEGMENTED_ACTIVE_TEXT),
             segmentedInactiveTextHex = readHex(ThemeColorSlot.SEGMENTED_INACTIVE_TEXT),
             pillTextHex = readHex(ThemeColorSlot.PILL_TEXT),
+            fastingWindowBarHex = readHex(ThemeColorSlot.FASTING_WINDOW_BAR),
+            eatingWindowBarHex = readHex(ThemeColorSlot.EATING_WINDOW_BAR),
+            primaryButtonHex = readHex(ThemeColorSlot.PRIMARY_BUTTON),
+            primaryButtonTextHex = readHex(ThemeColorSlot.PRIMARY_BUTTON_TEXT),
+            secondaryButtonHex = readHex(ThemeColorSlot.SECONDARY_BUTTON),
+            secondaryButtonTextHex = readHex(ThemeColorSlot.SECONDARY_BUTTON_TEXT),
             bigButtonHex = readHex(ThemeColorSlot.BIG_BUTTON),
             segmentedActiveHex = readHex(ThemeColorSlot.SEGMENTED_ACTIVE),
             segmentedInactiveHex = readHex(ThemeColorSlot.SEGMENTED_INACTIVE),
@@ -574,6 +744,8 @@ object ThemeStudioStore {
             switchBorderDp = readBorder(ThemeBorderSlot.SWITCH),
             cardCornerDp = readCorner(ThemeCornerSlot.CARD),
             buttonCornerDp = readCorner(ThemeCornerSlot.BUTTON),
+            primaryButtonCornerDp = readCorner(ThemeCornerSlot.PRIMARY_BUTTON),
+            secondaryButtonCornerDp = readCorner(ThemeCornerSlot.SECONDARY_BUTTON),
             pillCornerDp = readCorner(ThemeCornerSlot.PILL),
             segmentedCornerDp = readCorner(ThemeCornerSlot.SEGMENTED),
             bentoCornerDp = readCorner(ThemeCornerSlot.BENTO),
@@ -706,6 +878,12 @@ object ThemeStudioStore {
             segmentedActiveTextHex = live.segmentedActiveText.toHexRgb(),
             segmentedInactiveTextHex = live.segmentedInactiveText.toHexRgb(),
             pillTextHex = live.pillText.toHexRgb(),
+            fastingWindowBarHex = live.fastingWindowBar.toHexRgb(),
+            eatingWindowBarHex = live.eatingWindowBar.toHexRgb(),
+            primaryButtonHex = live.primaryButton.toHexRgb(),
+            primaryButtonTextHex = live.primaryButtonText.toHexRgb(),
+            secondaryButtonHex = if (live.secondaryButton.alpha == 0f) null else live.secondaryButton.toHexRgb(),
+            secondaryButtonTextHex = live.secondaryButtonText.toHexRgb(),
             bigButtonHex = live.bigButton.toHexRgb(),
             segmentedActiveHex = live.segmentedActive.toHexRgb(),
             segmentedInactiveHex = live.segmentedInactive.toHexRgb(),

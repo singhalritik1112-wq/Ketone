@@ -4,20 +4,21 @@ package com.fastingtracker.ui.components
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,11 +26,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,8 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
@@ -61,7 +57,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fastingtracker.R
 import com.fastingtracker.domain.model.Plan
-import com.fastingtracker.ui.theme.AppPrimaryBarHeight
+import com.fastingtracker.ui.theme.AppControlBarHeight
+import com.fastingtracker.ui.theme.KetonePrimaryButton
+import com.fastingtracker.ui.theme.KetoneSecondaryButton
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
 import com.fastingtracker.ui.theme.LocalThemeStudioConfig
 import kotlin.math.roundToInt
@@ -200,11 +198,7 @@ private fun PlansGridContent(
             }
             PlanCategory.CUSTOM -> {
                 if (customPlans.isEmpty()) {
-                    EmptyPlansCard(
-                        message = stringResource(R.string.plan_custom_empty),
-                        actionLabel = "+ New plan",
-                        onAction = onCreateClick
-                    )
+                    CustomPlansEmptyState(onCreateClick = onCreateClick)
                 } else {
                     PlanGrid(
                         plans = customPlans,
@@ -222,9 +216,7 @@ private fun PlansGridContent(
 
 @Composable
 private fun EmptyPlansCard(
-    message: String,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
+    message: String
 ) {
     val studio = LocalThemeStudioConfig.current
     val resolved = LocalResolvedThemeColors.current
@@ -242,8 +234,7 @@ private fun EmptyPlansCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = message,
@@ -251,38 +242,40 @@ private fun EmptyPlansCard(
                 color = resolved.suggestionText,
                 textAlign = TextAlign.Center
             )
-            if (actionLabel != null && onAction != null) {
-                Surface(
-                    onClick = onAction,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(AppPrimaryBarHeight),
-                    shape = RoundedCornerShape(studio.buttonCornerDp.dp),
-                    color = resolved.bigButton,
-                    border = if (studio.buttonBorderDp > 0f) {
-                        BorderStroke(studio.buttonBorderDp.dp, resolved.border)
-                    } else {
-                        null
-                    }
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 20.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = actionLabel,
-                            color = resolved.buttonText,
-                            fontSize = 17.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            softWrap = false,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-            }
+        }
+    }
+}
+
+@Composable
+private fun CustomPlansEmptyState(
+    onCreateClick: () -> Unit
+) {
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(studio.cardCornerDp.dp),
+        color = resolved.card,
+        border = if (studio.cardBorderDp > 0f) {
+            BorderStroke(studio.cardBorderDp.dp, resolved.border)
+        } else {
+            null
+        }
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 160.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            val buttonWidth = (maxWidth - 10.dp) / 2
+            KetonePrimaryButton(
+                text = "+ New",
+                onClick = onCreateClick,
+                modifier = Modifier
+                    .width(buttonWidth)
+                    .height(AppControlBarHeight)
+            )
         }
     }
 }
@@ -396,13 +389,6 @@ private fun PlanBentoCard(
             append(plan.name)
         }
     }
-    val fastingFraction = if (extended) {
-        1f
-    } else {
-        val eating = plan.eatingHours ?: 0
-        val total = plan.fastingHours + eating
-        if (total <= 0) 1f else plan.fastingHours.toFloat() / total.toFloat()
-    }
 
     Surface(
         onClick = onSelect,
@@ -435,21 +421,27 @@ private fun PlanBentoCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Canvas(
+                val eatingHours = plan.eatingHours ?: 0
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(4.dp)
+                        .height(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    val radius = size.height / 2f
-                    drawRoundRect(
-                        color = resolved.ringTrack,
-                        cornerRadius = CornerRadius(radius, radius)
+                    Box(
+                        modifier = Modifier
+                            .weight(plan.fastingHours.coerceAtLeast(1).toFloat())
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(resolved.fastingWindowBar)
                     )
-                    if (fastingFraction > 0f) {
-                        drawRoundRect(
-                            color = resolved.accent,
-                            size = Size(size.width * fastingFraction.coerceIn(0f, 1f), size.height),
-                            cornerRadius = CornerRadius(radius, radius)
+                    if (eatingHours > 0) {
+                        Box(
+                            modifier = Modifier
+                                .weight(eatingHours.toFloat())
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .background(resolved.eatingWindowBar)
                         )
                     }
                 }
@@ -521,7 +513,6 @@ private fun PlanBuilderContent(
     } else {
         stringResource(R.string.plan_daily_desc, fastingHours, 24 - fastingHours)
     }
-    val eatingFraction = if (isExtended) 0f else (24 - fastingHours).toFloat() / 24f
 
     Column(
         modifier = Modifier
@@ -532,32 +523,6 @@ private fun PlanBuilderContent(
             .padding(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            IconButton(
-                onClick = {
-                    focusManager.clearFocus()
-                    onBack()
-                },
-                modifier = Modifier.size(36.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.plan_back),
-                    tint = resolved.mainText
-                )
-            }
-            Text(
-                text = stringResource(R.string.plan_new_custom_title),
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                color = resolved.cardHeaderText
-            )
-        }
-
         // Live Hero Preview Card
         Surface(
             modifier = Modifier.fillMaxWidth(),
@@ -579,22 +544,27 @@ private fun PlanBuilderContent(
                     fontWeight = FontWeight.Bold,
                     color = resolved.bentoText
                 )
-                Canvas(
+                val previewEating = if (isExtended) 0 else 24 - fastingHours
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(6.dp)
+                        .height(5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    val radius = size.height / 2f
-                    drawRoundRect(
-                        color = resolved.ringTrack,
-                        cornerRadius = CornerRadius(radius, radius)
+                    Box(
+                        modifier = Modifier
+                            .weight(fastingHours.coerceAtLeast(1).toFloat())
+                            .fillMaxHeight()
+                            .clip(CircleShape)
+                            .background(resolved.fastingWindowBar)
                     )
-                    val fastingFraction = 1f - eatingFraction
-                    if (fastingFraction > 0f) {
-                        drawRoundRect(
-                            color = resolved.accent,
-                            size = Size(size.width * fastingFraction.coerceIn(0f, 1f), size.height),
-                            cornerRadius = CornerRadius(radius, radius)
+                    if (previewEating > 0) {
+                        Box(
+                            modifier = Modifier
+                                .weight(previewEating.toFloat())
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .background(resolved.eatingWindowBar)
                         )
                     }
                 }
@@ -654,38 +624,33 @@ private fun PlanBuilderContent(
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
-            shape = RoundedCornerShape(14.dp),
+            shape = CircleShape,
             modifier = Modifier.fillMaxWidth()
         )
 
-        Button(
-            onClick = {
-                focusManager.clearFocus()
-                onSave(planName.trim().ifBlank { ratioText }, fastingHours, eatingHours)
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(AppPrimaryBarHeight),
-            shape = RoundedCornerShape(studio.buttonCornerDp.dp),
-            border = if (studio.buttonBorderDp > 0f) {
-                BorderStroke(studio.buttonBorderDp.dp, resolved.border)
-            } else {
-                null
-            },
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = resolved.bigButton,
-                contentColor = resolved.buttonText
-            )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text = stringResource(R.string.plan_builder_save),
-                style = MaterialTheme.typography.labelLarge,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false,
-                textAlign = TextAlign.Center
+            KetoneSecondaryButton(
+                text = stringResource(R.string.cancel),
+                onClick = {
+                    focusManager.clearFocus()
+                    onBack()
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(AppControlBarHeight)
+            )
+            KetonePrimaryButton(
+                text = stringResource(R.string.save),
+                onClick = {
+                    focusManager.clearFocus()
+                    onSave(planName.trim().ifBlank { ratioText }, fastingHours, eatingHours)
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(AppControlBarHeight)
             )
         }
     }

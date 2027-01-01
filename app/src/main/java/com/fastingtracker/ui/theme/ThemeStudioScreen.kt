@@ -83,7 +83,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
@@ -230,15 +229,12 @@ fun ThemeStudioScreen(
             }
 
             item {
-                SolidActionPill(
+                KetonePrimaryButton(
                     text = "Reset",
                     onClick = { resetConfirm = true },
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(AppPrimaryBarHeight),
-                    shape = CircleShape,
-                    height = AppPrimaryBarHeight,
-                    textSize = 17.sp
+                        .height(AppControlBarHeight)
                 )
             }
         }
@@ -278,18 +274,17 @@ fun ThemeStudioScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    HollowCancelPill(
+                    KetoneSecondaryButton(
+                        text = stringResource(R.string.cancel),
                         onClick = { resetConfirm = false },
-                        shape = CircleShape,
                         modifier = Modifier.weight(1f)
                     )
-                    SolidActionPill(
+                    KetonePrimaryButton(
                         text = stringResource(R.string.color_picker_reset),
                         onClick = {
                             ThemeStudioStore.resetStudio(context)
                             resetConfirm = false
                         },
-                        shape = CircleShape,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -313,91 +308,17 @@ private fun colorSlotLabel(slot: ThemeColorSlot): String = when (slot) {
     ThemeColorSlot.SWITCH_ACTIVE_TRACK -> "Switch On"
     ThemeColorSlot.SWITCH_INACTIVE_TRACK -> "Switch Off"
     ThemeColorSlot.SWITCH_KNOB -> "Switch Knob"
+    ThemeColorSlot.FASTING_WINDOW_BAR -> "Fasting Bar"
+    ThemeColorSlot.EATING_WINDOW_BAR -> "Eating Bar"
+    ThemeColorSlot.PRIMARY_BUTTON -> "Primary Btn"
+    ThemeColorSlot.PRIMARY_BUTTON_TEXT -> "Primary Txt"
+    ThemeColorSlot.SECONDARY_BUTTON -> "Secondary Btn"
+    ThemeColorSlot.SECONDARY_BUTTON_TEXT -> "Secondary Txt"
     else -> stringResource(themeColorSlotLabelRes(slot))
 }
 
 private fun contrastingOnColor(color: Color): Color =
     if (color.luminance() > 0.5f) Color(0xFF111113) else Color.White
-
-@Composable
-private fun HollowCancelPill(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = CircleShape,
-    height: Dp = AppPrimaryBarHeight
-) {
-    val resolved = LocalResolvedThemeColors.current
-    Surface(
-        onClick = onClick,
-        modifier = modifier.height(height),
-        shape = shape,
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, resolved.border)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = stringResource(R.string.cancel),
-                color = resolved.mainText,
-                style = MaterialTheme.typography.labelLarge,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-private fun SolidActionPill(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = CircleShape,
-    height: Dp = AppPrimaryBarHeight,
-    textSize: androidx.compose.ui.unit.TextUnit = 17.sp,
-    enabled: Boolean = true
-) {
-    val resolved = LocalResolvedThemeColors.current
-    val studio = LocalThemeStudioConfig.current
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier
-            .height(height)
-            .alpha(if (enabled) 1f else 0.45f),
-        shape = shape,
-        color = resolved.bigButton,
-        border = if (studio.buttonBorderDp > 0f) {
-            BorderStroke(studio.buttonBorderDp.dp, resolved.border)
-        } else {
-            null
-        }
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = text,
-                color = resolved.buttonText,
-                fontSize = textSize,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
 
 @Composable
 private fun LayoutCard() {
@@ -548,7 +469,11 @@ private fun ColorsCategory(
                     ThemeColorSlot.SWITCH_INACTIVE_TRACK to "Switch Off",
                     ThemeColorSlot.SWITCH_KNOB to "Switch Knob",
                     ThemeColorSlot.RING_TRACK to "Ring Track",
-                    ThemeColorSlot.BORDER to "Borders"
+                    ThemeColorSlot.BORDER to "Borders",
+                    ThemeColorSlot.FASTING_WINDOW_BAR to "Fasting Bar",
+                    ThemeColorSlot.EATING_WINDOW_BAR to "Eating Bar",
+                    ThemeColorSlot.PRIMARY_BUTTON to "Primary Btn",
+                    ThemeColorSlot.SECONDARY_BUTTON to "Secondary Btn"
                 ),
                 resolved = resolved,
                 onPick = onPick,
@@ -587,7 +512,9 @@ private fun ColorsCategory(
                     ThemeColorSlot.BUTTON_TEXT to "Big Btn Text",
                     ThemeColorSlot.SEGMENTED_ACTIVE_TEXT to "Seg Active Txt",
                     ThemeColorSlot.SEGMENTED_INACTIVE_TEXT to "Seg Inactive Txt",
-                    ThemeColorSlot.PILL_TEXT to "Pill Text"
+                    ThemeColorSlot.PILL_TEXT to "Pill Text",
+                    ThemeColorSlot.PRIMARY_BUTTON_TEXT to "Primary Txt",
+                    ThemeColorSlot.SECONDARY_BUTTON_TEXT to "Secondary Txt"
                 ),
                 resolved = resolved,
                 onPick = onPick,
@@ -705,7 +632,7 @@ private fun CornersCategory(
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 listOf(ThemeCornerSlot.CARD, ThemeCornerSlot.BENTO, ThemeCornerSlot.SHEET).forEach { slot ->
                     CornerStepperRow(
-                        label = stringResource(themeCornerSlotLabelRes(slot)),
+                        label = cornerSlotLabel(slot),
                         value = studio.cornerDpFor(slot),
                         previewColor = cornerPreviewColor(slot, resolved),
                         previewBorderDp = borderDpForCornerSlot(slot, studio),
@@ -722,12 +649,14 @@ private fun CornersCategory(
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 listOf(
                     ThemeCornerSlot.BUTTON,
+                    ThemeCornerSlot.PRIMARY_BUTTON,
+                    ThemeCornerSlot.SECONDARY_BUTTON,
                     ThemeCornerSlot.PILL,
                     ThemeCornerSlot.SEGMENTED,
                     ThemeCornerSlot.BOTTOM_BAR
                 ).forEach { slot ->
                     CornerStepperRow(
-                        label = stringResource(themeCornerSlotLabelRes(slot)),
+                        label = cornerSlotLabel(slot),
                         value = studio.cornerDpFor(slot),
                         previewColor = cornerPreviewColor(slot, resolved),
                         previewBorderDp = borderDpForCornerSlot(slot, studio),
@@ -785,6 +714,14 @@ private fun CornersCategory(
     }
 }
 
+@Composable
+private fun cornerSlotLabel(slot: ThemeCornerSlot): String = when (slot) {
+    ThemeCornerSlot.BUTTON -> "Big Buttons"
+    ThemeCornerSlot.PRIMARY_BUTTON -> "Primary Btn"
+    ThemeCornerSlot.SECONDARY_BUTTON -> "Secondary Btn"
+    else -> stringResource(themeCornerSlotLabelRes(slot))
+}
+
 private const val CORNER_STEP = 1f
 private const val BORDER_STEP = 0.1f
 
@@ -821,6 +758,7 @@ private fun CornerStepperRow(
     onReset: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
+    val sliderSteps = (((maxValue - minValue) / CORNER_STEP).roundToInt() - 1).coerceAtLeast(0)
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(2.dp)
@@ -875,10 +813,13 @@ private fun CornerStepperRow(
                 if (snapped != value) onValueChange(snapped)
             },
             valueRange = minValue..maxValue,
+            steps = sliderSteps,
             colors = SliderDefaults.colors(
                 thumbColor = resolved.accent,
                 activeTrackColor = resolved.accent,
-                inactiveTrackColor = resolved.ringTrack
+                inactiveTrackColor = resolved.ringTrack,
+                activeTickColor = resolved.primaryButtonText.copy(alpha = 0.55f),
+                inactiveTickColor = resolved.suggestionText.copy(alpha = 0.55f)
             ),
             modifier = Modifier.fillMaxWidth()
         )
@@ -1001,10 +942,13 @@ private fun BorderStepperRow(
                 if (snapped != value) onValueChange(snapped)
             },
             valueRange = 0f..3f,
+            steps = 29,
             colors = SliderDefaults.colors(
                 thumbColor = resolved.accent,
                 activeTrackColor = resolved.accent,
-                inactiveTrackColor = resolved.ringTrack
+                inactiveTrackColor = resolved.ringTrack,
+                activeTickColor = resolved.primaryButtonText.copy(alpha = 0.55f),
+                inactiveTickColor = resolved.suggestionText.copy(alpha = 0.55f)
             ),
             modifier = Modifier.fillMaxWidth()
         )
@@ -1034,9 +978,9 @@ private fun ValueStepperPill(
     }
 
     fun formattedValue(v: Float): String = if (isDecimal) {
-        String.format(Locale.US, "%.1fdp", v)
+        String.format(Locale.US, "%.1f", v)
     } else {
-        "${v.roundToInt()}dp"
+        v.roundToInt().toString()
     }
 
     fun startEditing() {
@@ -1238,8 +1182,6 @@ private fun ColorPickerDialog(
     val hueDegrees = hue
     val currentColor = Color.hsl(hueDegrees, saturation, lightness)
     val parsedInput = parseHexColor(hexInput)
-    val applyShape = RoundedCornerShape(studio.buttonCornerDp.dp)
-
     fun syncHslFromHex(value: String) {
         val color = parseHexColor(value) ?: return
         val hsl = FloatArray(3)
@@ -1454,22 +1396,21 @@ private fun ColorPickerDialog(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                HollowCancelPill(
+                KetoneSecondaryButton(
+                    text = stringResource(R.string.cancel),
                     onClick = {
                         focusManager.clearFocus()
                         onDismiss()
                     },
-                    shape = applyShape,
                     modifier = Modifier.weight(1f)
                 )
-                SolidActionPill(
+                KetonePrimaryButton(
                     text = stringResource(R.string.color_picker_apply),
                     onClick = {
                         focusManager.clearFocus()
                         parsedInput?.let { onApply(it.toHexRgb()) }
                     },
                     enabled = parsedInput != null,
-                    shape = applyShape,
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -1480,7 +1421,9 @@ private fun ColorPickerDialog(
 private fun cornerPreviewColor(slot: ThemeCornerSlot, resolved: ResolvedThemeColors): Color = when (slot) {
     ThemeCornerSlot.CARD -> resolved.card
     ThemeCornerSlot.BENTO -> resolved.bento
-    ThemeCornerSlot.BUTTON -> resolved.accent
+    ThemeCornerSlot.BUTTON -> resolved.bigButton
+    ThemeCornerSlot.PRIMARY_BUTTON -> resolved.primaryButton
+    ThemeCornerSlot.SECONDARY_BUTTON -> resolved.secondaryButton
     ThemeCornerSlot.PILL -> resolved.pill
     ThemeCornerSlot.SEGMENTED -> resolved.pill
     ThemeCornerSlot.BOTTOM_BAR -> resolved.bottomBar
@@ -1501,6 +1444,12 @@ private fun borderDpForCornerSlot(slot: ThemeCornerSlot, studio: ThemeStudioConf
     ThemeCornerSlot.CARD -> studio.cardBorderDp
     ThemeCornerSlot.BENTO -> studio.bentoBorderDp
     ThemeCornerSlot.BUTTON -> studio.buttonBorderDp
+    ThemeCornerSlot.PRIMARY_BUTTON -> studio.buttonBorderDp
+    ThemeCornerSlot.SECONDARY_BUTTON -> if (studio.secondaryButtonHex == null) {
+        maxOf(studio.buttonBorderDp, 1f)
+    } else {
+        studio.buttonBorderDp
+    }
     ThemeCornerSlot.PILL -> studio.pillBorderDp
     ThemeCornerSlot.SEGMENTED -> studio.segmentedBorderDp
     ThemeCornerSlot.BOTTOM_BAR -> studio.bottomBarBorderDp
@@ -1532,6 +1481,12 @@ private fun themeSlotColor(slot: ThemeColorSlot, resolved: ResolvedThemeColors):
     ThemeColorSlot.SWITCH_ACTIVE_TRACK -> resolved.switchActiveTrack
     ThemeColorSlot.SWITCH_INACTIVE_TRACK -> resolved.switchInactiveTrack
     ThemeColorSlot.SWITCH_KNOB -> resolved.switchKnob
+    ThemeColorSlot.FASTING_WINDOW_BAR -> resolved.fastingWindowBar
+    ThemeColorSlot.EATING_WINDOW_BAR -> resolved.eatingWindowBar
+    ThemeColorSlot.PRIMARY_BUTTON -> resolved.primaryButton
+    ThemeColorSlot.PRIMARY_BUTTON_TEXT -> resolved.primaryButtonText
+    ThemeColorSlot.SECONDARY_BUTTON -> resolved.secondaryButton
+    ThemeColorSlot.SECONDARY_BUTTON_TEXT -> resolved.secondaryButtonText
 }
 
 private fun themeColorSlotLabelRes(slot: ThemeColorSlot): Int = when (slot) {
@@ -1559,6 +1514,12 @@ private fun themeColorSlotLabelRes(slot: ThemeColorSlot): Int = when (slot) {
     ThemeColorSlot.SWITCH_ACTIVE_TRACK -> R.string.studio_label_accent
     ThemeColorSlot.SWITCH_INACTIVE_TRACK -> R.string.studio_label_pills
     ThemeColorSlot.SWITCH_KNOB -> R.string.studio_label_cards
+    ThemeColorSlot.FASTING_WINDOW_BAR -> R.string.studio_label_accent
+    ThemeColorSlot.EATING_WINDOW_BAR -> R.string.studio_label_accent
+    ThemeColorSlot.PRIMARY_BUTTON -> R.string.studio_label_buttons
+    ThemeColorSlot.PRIMARY_BUTTON_TEXT -> R.string.studio_label_main_text
+    ThemeColorSlot.SECONDARY_BUTTON -> R.string.studio_label_buttons
+    ThemeColorSlot.SECONDARY_BUTTON_TEXT -> R.string.studio_label_main_text
 }
 
 private fun themeBorderSlotLabelRes(slot: ThemeBorderSlot): Int = when (slot) {
@@ -1579,4 +1540,6 @@ private fun themeCornerSlotLabelRes(slot: ThemeCornerSlot): Int = when (slot) {
     ThemeCornerSlot.BENTO -> R.string.studio_label_bento
     ThemeCornerSlot.BOTTOM_BAR -> R.string.studio_label_bottom_bar
     ThemeCornerSlot.SHEET -> R.string.studio_label_sheets
+    ThemeCornerSlot.PRIMARY_BUTTON -> R.string.studio_label_buttons
+    ThemeCornerSlot.SECONDARY_BUTTON -> R.string.studio_label_buttons
 }

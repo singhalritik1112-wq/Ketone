@@ -141,7 +141,13 @@ fun FastingTrackerTheme(
                     switchInactiveTrack = Color(0xFF24242C),
                     switchKnob = Color(0xFFD4D4DC),
                     bottomBarActiveIcon = dynamicScheme.primary,
-                    bottomBarInactiveIcon = Color(0xFF9E9EA8)
+                    bottomBarInactiveIcon = Color(0xFF9E9EA8),
+                    fastingWindowBar = dynamicScheme.primary,
+                    eatingWindowBar = Color(0xFF3A3A3C),
+                    primaryButton = dynamicScheme.primary,
+                    primaryButtonText = contrastingOn(dynamicScheme.primary),
+                    secondaryButton = Color.Transparent,
+                    secondaryButtonText = Color(0xFFF5F5F7)
                 )
             } else {
                 ResolvedThemeColors(
@@ -168,7 +174,13 @@ fun FastingTrackerTheme(
                     switchInactiveTrack = if (darkTheme) Color(0xFF34343C) else Color(0xFFD4D4DA),
                     switchKnob = if (darkTheme) Color(0xFFD4D4DC) else Color.White,
                     bottomBarActiveIcon = dynamicScheme.primary,
-                    bottomBarInactiveIcon = dynamicScheme.onSurfaceVariant
+                    bottomBarInactiveIcon = dynamicScheme.onSurfaceVariant,
+                    fastingWindowBar = dynamicScheme.primary,
+                    eatingWindowBar = if (darkTheme) Color(0xFF48484A) else Color(0xFFC7C7CC),
+                    primaryButton = dynamicScheme.primary,
+                    primaryButtonText = contrastingOn(dynamicScheme.primary),
+                    secondaryButton = Color.Transparent,
+                    secondaryButtonText = dynamicScheme.onSurface
                 )
             }
         } else {

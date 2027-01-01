@@ -51,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.fastingtracker.R
 import com.fastingtracker.domain.model.NotificationType
 import com.fastingtracker.domain.util.EatingWindowReminderCalculator
+import com.fastingtracker.ui.theme.AppControlBarHeight
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
 import com.fastingtracker.ui.theme.KetoneSectionHeader
 import com.fastingtracker.ui.theme.KetoneSwitch
@@ -249,7 +250,7 @@ private fun DataActionBar(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(40.dp)
+            .height(AppControlBarHeight)
             .clip(shape)
             .background(resolved.segmentedInactive)
             .then(

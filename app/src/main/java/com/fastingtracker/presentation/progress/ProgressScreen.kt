@@ -92,7 +92,8 @@ import com.fastingtracker.presentation.share.ShareCardPeekDialog
 import com.fastingtracker.presentation.share.ShareCardPreviewSheet
 import com.fastingtracker.ui.components.KetoneDateTimePickerDialog
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
-import com.fastingtracker.ui.theme.AppPrimaryBarHeight
+import com.fastingtracker.ui.theme.KetonePrimaryButton
+import com.fastingtracker.ui.theme.KetoneSecondaryButton
 import com.fastingtracker.ui.theme.LocalFastingColors
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
 import com.fastingtracker.ui.theme.LocalThemeStudioConfig
@@ -457,18 +458,17 @@ fun ProgressScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    HollowCancelPill(
+                    KetoneSecondaryButton(
+                        text = stringResource(R.string.cancel),
                         onClick = { pendingDeleteSession = null },
-                        shape = RoundedCornerShape(studio.buttonCornerDp.dp),
                         modifier = Modifier.weight(1f)
                     )
-                    AccentPillButton(
+                    KetonePrimaryButton(
                         text = stringResource(R.string.delete),
                         onClick = {
                             session.id?.let { viewModel.deleteSession(it) }
                             pendingDeleteSession = null
                         },
-                        shape = RoundedCornerShape(studio.buttonCornerDp.dp),
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -1125,7 +1125,6 @@ private fun SessionEditorSheet(
     val studio = LocalThemeStudioConfig.current
     val resolved = LocalResolvedThemeColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val buttonShape = RoundedCornerShape(studio.buttonCornerDp.dp)
     val defaultEnd = remember { Instant.now().minusSeconds(60) }
     val defaultStart = remember { defaultEnd.minusSeconds(16L * 3600) }
 
@@ -1273,16 +1272,14 @@ private fun SessionEditorSheet(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                HollowCancelPill(
+                KetoneSecondaryButton(
+                    text = stringResource(R.string.cancel),
                     onClick = onDismiss,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(AppPrimaryBarHeight),
-                    shape = buttonShape
+                    modifier = Modifier.weight(1f)
                 )
-                AccentPillButton(
+                KetonePrimaryButton(
                     text = stringResource(R.string.save),
                     onClick = {
                         onSave(
@@ -1293,10 +1290,7 @@ private fun SessionEditorSheet(
                             null
                         )
                     },
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(AppPrimaryBarHeight),
-                    shape = buttonShape
+                    modifier = Modifier.weight(1f)
                 )
             }
         }
@@ -1327,95 +1321,18 @@ private fun SessionEditorSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    HollowCancelPill(
+                    KetoneSecondaryButton(
+                        text = stringResource(R.string.cancel),
                         onClick = { showDeleteConfirm = false },
-                        shape = RoundedCornerShape(studio.buttonCornerDp.dp),
                         modifier = Modifier.weight(1f)
                     )
-                    AccentPillButton(
+                    KetonePrimaryButton(
                         text = stringResource(R.string.delete),
                         onClick = { showDeleteConfirm = false; onDelete() },
-                        shape = RoundedCornerShape(studio.buttonCornerDp.dp),
                         modifier = Modifier.weight(1f)
                     )
                 }
             }
         )
-    }
-}
-
-@Composable
-private fun HollowCancelPill(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = CircleShape,
-    height: androidx.compose.ui.unit.Dp = AppPrimaryBarHeight
-) {
-    val resolved = LocalResolvedThemeColors.current
-    Surface(
-        onClick = onClick,
-        modifier = modifier.height(height),
-        shape = shape,
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, resolved.border)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = stringResource(R.string.cancel),
-                color = resolved.mainText,
-                style = MaterialTheme.typography.labelLarge,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-private fun AccentPillButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = CircleShape,
-    height: androidx.compose.ui.unit.Dp = AppPrimaryBarHeight
-) {
-    val studio = LocalThemeStudioConfig.current
-    val resolved = LocalResolvedThemeColors.current
-    Surface(
-        onClick = onClick,
-        modifier = modifier.height(height),
-        shape = shape,
-        color = resolved.bigButton,
-        border = if (studio.buttonBorderDp > 0f) {
-            BorderStroke(studio.buttonBorderDp.dp, resolved.border)
-        } else {
-            null
-        }
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = text,
-                color = resolved.buttonText,
-                style = MaterialTheme.typography.labelLarge,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false,
-                textAlign = TextAlign.Center
-            )
-        }
     }
 }

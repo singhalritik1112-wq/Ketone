@@ -99,6 +99,8 @@ import com.fastingtracker.presentation.share.ShareCardPreviewSheet
 import com.fastingtracker.ui.components.FastingPlansSheet
 import com.fastingtracker.ui.components.KetoneDateTimePickerDialog
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
+import com.fastingtracker.ui.theme.KetonePrimaryButton
+import com.fastingtracker.ui.theme.KetoneSecondaryButton
 import com.fastingtracker.ui.theme.AppPrimaryBarHeight
 import com.fastingtracker.ui.theme.LocalFastingColors
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
@@ -170,7 +172,7 @@ fun HomeScreen(
     }
 
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets.statusBars,
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
@@ -349,18 +351,17 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    HollowCancelPill(
+                    KetoneSecondaryButton(
+                        text = stringResource(R.string.cancel),
                         onClick = { pendingDeletePlan = null },
-                        shape = RoundedCornerShape(studio.buttonCornerDp.dp),
                         modifier = Modifier.weight(1f)
                     )
-                    AccentPillButton(
+                    KetonePrimaryButton(
                         text = stringResource(R.string.delete),
                         onClick = {
                             plan.id?.let { viewModel.onDeletePlan(it) }
                             pendingDeletePlan = null
                         },
-                        shape = RoundedCornerShape(studio.buttonCornerDp.dp),
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -480,7 +481,6 @@ private fun TimerScreenBody(
             .fillMaxSize()
             .padding(horizontal = studio.viewportMarginDp.dp)
             .navigationBarsPadding()
-            .padding(bottom = AppFloatingBarClearance)
     ) {
         Spacer(modifier = Modifier.height(12.dp))
 
@@ -537,7 +537,7 @@ private fun TimerScreenBody(
                     .fillMaxWidth()
                     .heightIn(min = maxHeight)
                     .verticalScroll(rememberScrollState())
-                    .padding(vertical = 16.dp),
+                    .padding(top = 16.dp, bottom = AppFloatingBarClearance + 16.dp),
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -1331,21 +1331,15 @@ private fun EndFastConfirmationSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    HollowPillButton(
+                    KetonePrimaryButton(
                         text = stringResource(R.string.keep_fasting),
                         onClick = onDismiss,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(AppPrimaryBarHeight),
-                        shape = buttonShape
+                        modifier = Modifier.weight(1f)
                     )
-                    AccentPillButton(
+                    KetoneSecondaryButton(
                         text = stringResource(R.string.discard_fast),
                         onClick = { onConfirmEnd(endTime, null, null) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(AppPrimaryBarHeight),
-                        shape = buttonShape
+                        modifier = Modifier.weight(1f)
                     )
                 }
             } else {
@@ -1402,14 +1396,13 @@ private fun EndFastConfirmationSheet(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    HollowCancelPill(
+                    KetoneSecondaryButton(
+                        text = stringResource(R.string.cancel),
                         onClick = onDismiss,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(AppPrimaryBarHeight),
-                        shape = buttonShape
+                        modifier = Modifier.weight(1f)
                     )
                     AccentPillButton(
                         text = stringResource(R.string.end_fast),
@@ -1469,58 +1462,6 @@ private fun formatSmartClock(instant: Instant): String {
         today.plusDays(1) -> stringResource(R.string.tomorrow_prefix, clock)
         today.minusDays(1) -> stringResource(R.string.yesterday_prefix, clock)
         else -> zdt.format(SmartClockFormatter)
-    }
-}
-
-@Composable
-private fun HollowCancelPill(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = CircleShape,
-    height: androidx.compose.ui.unit.Dp = AppPrimaryBarHeight
-) {
-    HollowPillButton(
-        text = stringResource(R.string.cancel),
-        onClick = onClick,
-        modifier = modifier,
-        shape = shape,
-        height = height
-    )
-}
-
-@Composable
-private fun HollowPillButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    shape: androidx.compose.ui.graphics.Shape = CircleShape,
-    height: androidx.compose.ui.unit.Dp = AppPrimaryBarHeight
-) {
-    val resolved = LocalResolvedThemeColors.current
-    Surface(
-        onClick = onClick,
-        modifier = modifier.height(height),
-        shape = shape,
-        color = Color.Transparent,
-        border = BorderStroke(1.dp, resolved.border)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = text,
-                color = resolved.mainText,
-                style = MaterialTheme.typography.labelLarge,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false,
-                textAlign = TextAlign.Center
-            )
-        }
     }
 }
 

@@ -304,21 +304,22 @@ class NotificationHelper @Inject constructor(
                 add(Notification.ProgressStyle.Segment(secondSeg * 10).setColor(Color.parseColor("#F2A65A")))
             }
         }
-        val points = buildList {
-            if (totalHours > 12) {
-                add(Notification.ProgressStyle.Point(120).setColor(Color.parseColor("#C88A2B")))
-            }
-            if (totalHours > 16) {
-                add(Notification.ProgressStyle.Point(160).setColor(Color.parseColor("#C88A2B")))
-            }
-            if (totalHours > 24) {
-                add(Notification.ProgressStyle.Point(240).setColor(Color.parseColor("#C88A2B")))
-            }
-        }
-
+        val progressMax = totalHours * 10
         val currentProgressUnits = ((progress.elapsedTimeSeconds.toDouble() / 3600.0) * 10.0)
             .toInt()
-            .coerceIn(0, totalHours * 10)
+            .coerceIn(0, progressMax)
+        val reachedPointColor = Color.parseColor("#C88A2B")
+        val unreachedPointColor = Color.parseColor("#66C88A2B")
+        val points = FastingMilestone.entries.mapNotNull { milestone ->
+            val position = milestone.hours * 10
+            if (position > 0 && position <= progressMax) {
+                Notification.ProgressStyle.Point(position).setColor(
+                    if (currentProgressUnits >= position) reachedPointColor else unreachedPointColor
+                )
+            } else {
+                null
+            }
+        }
 
         val progressStyle = Notification.ProgressStyle()
             .setProgress(currentProgressUnits)

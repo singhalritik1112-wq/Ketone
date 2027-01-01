@@ -11,13 +11,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -29,7 +35,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
@@ -38,9 +43,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.fastingtracker.R
+import com.fastingtracker.ui.theme.KetonePrimaryButton
+import com.fastingtracker.ui.theme.KetoneSecondaryButton
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
 import com.fastingtracker.ui.theme.LocalThemeStudioConfig
 import java.time.Instant
@@ -48,6 +53,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.abs
 
@@ -430,6 +436,7 @@ fun KetoneDurationWheelPicker(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KetoneDateTimePickerDialog(
     initialInstant: Instant,
@@ -439,6 +446,7 @@ fun KetoneDateTimePickerDialog(
     val studio = LocalThemeStudioConfig.current
     val resolved = LocalResolvedThemeColors.current
     val zone = ZoneId.systemDefault()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val initialDateTime = remember(initialInstant) {
         initialInstant.atZone(zone).toLocalDateTime()
     }
@@ -453,159 +461,95 @@ fun KetoneDateTimePickerDialog(
     }
     var selectedTime by remember(initialInstant) { mutableStateOf(initialDateTime.toLocalTime()) }
     var selectedTab by remember(initialInstant) { mutableIntStateOf(1) }
-    val preview = remember(selectedDate, selectedTime) {
-        val month = MonthShortNames[selectedDate.monthValue - 1]
-        String.format(
-            Locale.US,
-            "%02d %s %04d · %02d:%02d",
-            selectedDate.dayOfMonth,
-            month,
-            selectedDate.year,
-            selectedTime.hour,
-            selectedTime.minute
-        )
+    val previewFormatter = remember {
+        DateTimeFormatter.ofPattern("d MMMM yyyy · h:mm a", Locale.getDefault())
     }
-    val buttonShape = RoundedCornerShape(studio.buttonCornerDp.dp)
+    val preview = remember(selectedDate, selectedTime) {
+        LocalDateTime.of(selectedDate, selectedTime).format(previewFormatter)
+    }
 
-    Dialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        sheetState = sheetState,
+        shape = RoundedCornerShape(
+            topStart = studio.sheetCornerDp.dp,
+            topEnd = studio.sheetCornerDp.dp
+        ),
+        containerColor = resolved.card,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
-        Box(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp),
-            contentAlignment = Alignment.Center
+                .imePadding()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(studio.sheetCornerDp.dp),
-                color = resolved.card,
-                border = if (studio.cardBorderDp > 0f) {
-                    BorderStroke(studio.cardBorderDp.dp, resolved.border)
+                shape = RoundedCornerShape(studio.pillCornerDp.dp),
+                color = resolved.pill,
+                border = if (studio.pillBorderDp > 0f) {
+                    BorderStroke(studio.pillBorderDp.dp, resolved.border)
                 } else {
                     null
                 }
             ) {
-                Column(
+                Text(
+                    text = preview,
+                    color = resolved.pillText,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(studio.pillCornerDp.dp),
-                            color = resolved.pill,
-                            border = if (studio.pillBorderDp > 0f) {
-                                BorderStroke(studio.pillBorderDp.dp, resolved.border)
-                            } else {
-                                null
-                            }
-                        ) {
-                            Text(
-                                text = preview,
-                                color = resolved.pillText,
-                                fontSize = 14.sp,
-                                fontWeight = FontWeight.Medium,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                            )
-                        }
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+            KetoneSegmentedBar(
+                options = listOf("Date", "Time"),
+                selectedIndex = selectedTab,
+                onSelect = { selectedTab = it },
+                modifier = Modifier.fillMaxWidth()
+            )
+            if (selectedTab == 0) {
+                KetoneDateWheelPicker(
+                    date = selectedDate,
+                    onDateChange = { selectedDate = it }
+                )
+            } else {
+                KetoneTimeWheelPicker(
+                    hour = selectedTime.hour,
+                    minute = selectedTime.minute,
+                    onHourChange = { hour ->
+                        selectedTime = selectedTime.withHour(hour)
+                    },
+                    onMinuteChange = { minute ->
+                        selectedTime = selectedTime.withMinute(minute)
                     }
-                    KetoneSegmentedBar(
-                        options = listOf("Date", "Time"),
-                        selectedIndex = selectedTab,
-                        onSelect = { selectedTab = it },
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    if (selectedTab == 0) {
-                        KetoneDateWheelPicker(
-                            date = selectedDate,
-                            onDateChange = { selectedDate = it }
-                        )
-                    } else {
-                        KetoneTimeWheelPicker(
-                            hour = selectedTime.hour,
-                            minute = selectedTime.minute,
-                            onHourChange = { hour ->
-                                selectedTime = selectedTime.withHour(hour)
-                            },
-                            onMinuteChange = { minute ->
-                                selectedTime = selectedTime.withMinute(minute)
-                            }
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Surface(
-                            onClick = onDismiss,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(40.dp),
-                            shape = buttonShape,
-                            color = Color.Transparent,
-                            border = BorderStroke(1.dp, resolved.border)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(PaddingValues(horizontal = 16.dp, vertical = 0.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.cancel),
-                                    color = resolved.mainText,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                        Surface(
-                            onClick = {
-                                val instant = LocalDateTime.of(selectedDate, selectedTime)
-                                    .atZone(ZoneId.systemDefault())
-                                    .toInstant()
-                                onConfirm(instant)
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(40.dp),
-                            shape = buttonShape,
-                            color = resolved.bigButton,
-                            border = if (studio.buttonBorderDp > 0f) {
-                                BorderStroke(studio.buttonBorderDp.dp, resolved.border)
-                            } else {
-                                null
-                            }
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(PaddingValues(horizontal = 16.dp, vertical = 0.dp)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.save),
-                                    color = resolved.buttonText,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                    }
-                }
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                KetoneSecondaryButton(
+                    text = stringResource(R.string.cancel),
+                    onClick = onDismiss,
+                    modifier = Modifier.weight(1f)
+                )
+                KetonePrimaryButton(
+                    text = stringResource(R.string.save),
+                    onClick = {
+                        val instant = LocalDateTime.of(selectedDate, selectedTime)
+                            .atZone(ZoneId.systemDefault())
+                            .toInstant()
+                        onConfirm(instant)
+                    },
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
