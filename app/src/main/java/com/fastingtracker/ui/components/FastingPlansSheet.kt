@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,11 +25,9 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,7 +36,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -55,7 +51,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -519,8 +514,6 @@ private fun PlanBuilderContent(
     var fastingHours by remember { mutableIntStateOf(16) }
     var planName by remember { mutableStateOf("") }
 
-    val minHours = if (isExtended) 24 else 12
-    val maxHours = if (isExtended) 72 else 23
     val eatingHours = if (isExtended) null else 24 - fastingHours
     val ratioText = if (isExtended) "$fastingHours:00" else "$fastingHours:${24 - fastingHours}"
     val subtitle = if (isExtended) {
@@ -633,78 +626,25 @@ private fun PlanBuilderContent(
             modifier = Modifier.fillMaxWidth()
         )
 
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(studio.cardCornerDp.dp),
-            color = resolved.card,
-            border = if (studio.cardBorderDp > 0f) {
-                BorderStroke(studio.cardBorderDp.dp, resolved.border)
-            } else {
-                null
-            }
-        ) {
-            Column(
-                modifier = Modifier.padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = stringResource(R.string.plan_builder_fasting_hours),
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = resolved.mainText
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        StepButton(
-                            icon = Icons.Rounded.Remove,
-                            description = stringResource(R.string.action_decrease),
-                            onClick = {
-                                fastingHours = (fastingHours - 1).coerceIn(minHours, maxHours)
-                            }
-                        )
-                        Text(
-                            text = "${fastingHours}h",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontFeatureSettings = "tnum"
-                            ),
-                            fontWeight = FontWeight.SemiBold,
-                            color = resolved.mainText,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.widthIn(min = 40.dp)
-                        )
-                        StepButton(
-                            icon = Icons.Rounded.Add,
-                            description = stringResource(R.string.action_increase),
-                            onClick = {
-                                fastingHours = (fastingHours + 1).coerceIn(minHours, maxHours)
-                            }
-                        )
-                    }
+        KetoneDurationWheelPicker(
+            isExtended = isExtended,
+            fastingHours = fastingHours,
+            eatingHours = eatingHours ?: 0,
+            onFastingHoursChange = { newFasting ->
+                fastingHours = if (isExtended) {
+                    newFasting.coerceIn(24, 72)
+                } else {
+                    newFasting.coerceIn(12, 23)
                 }
-                Slider(
-                    value = fastingHours.toFloat(),
-                    onValueChange = { newValue ->
-                        fastingHours = newValue.roundToInt().coerceIn(minHours, maxHours)
-                    },
-                    valueRange = minHours.toFloat()..maxHours.toFloat(),
-                    steps = (maxHours - minHours - 1).coerceAtLeast(0)
-                )
+            },
+            onEatingHoursChange = { newEating ->
                 if (!isExtended) {
-                    Text(
-                        text = stringResource(R.string.plan_builder_eating_auto, 24 - fastingHours),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = resolved.suggestionText
-                    )
+                    val pairedFasting = (24 - newEating).coerceIn(12, 23)
+                    if (pairedFasting != fastingHours) fastingHours = pairedFasting
                 }
-            }
-        }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
 
         OutlinedTextField(
             value = planName,
@@ -746,38 +686,6 @@ private fun PlanBuilderContent(
                 maxLines = 1,
                 softWrap = false,
                 textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-private fun StepButton(
-    icon: ImageVector,
-    description: String,
-    onClick: () -> Unit
-) {
-    val studio = LocalThemeStudioConfig.current
-    val resolved = LocalResolvedThemeColors.current
-    Surface(
-        onClick = onClick,
-        shape = CircleShape,
-        color = resolved.pill,
-        border = if (studio.pillBorderDp > 0f) {
-            BorderStroke(studio.pillBorderDp.dp, resolved.border)
-        } else {
-            null
-        }
-    ) {
-        Box(
-            modifier = Modifier.size(32.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = description,
-                modifier = Modifier.size(16.dp),
-                tint = resolved.mainText
             )
         }
     }

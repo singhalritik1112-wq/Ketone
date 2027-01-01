@@ -271,12 +271,13 @@ class NotificationHelper @Inject constructor(
     }
 
     private fun milestoneIconRes(milestone: FastingMilestone): Int = when (milestone) {
-        FastingMilestone.FAT_BURNING -> R.drawable.ic_ft_phase_fat_burning_solid
+        FastingMilestone.INSULIN_DROP -> R.drawable.ic_ft_phase_settling_solid
+        FastingMilestone.OXIDATION -> R.drawable.ic_ft_phase_fat_burning_solid
         FastingMilestone.KETOSIS -> R.drawable.ic_ft_phase_ketosis_solid
-        FastingMilestone.DEEP_KETOSIS -> R.drawable.ic_ft_phase_deep_ketosis_solid
         FastingMilestone.AUTOPHAGY -> R.drawable.ic_ft_phase_autophagy_solid
-        FastingMilestone.EXTENDED_48H -> R.drawable.ic_ft_phase_deep_autophagy_solid
-        FastingMilestone.EXTENDED_72H -> R.drawable.ic_ft_phase_extended_reset_solid
+        FastingMilestone.SURGE -> R.drawable.ic_ft_phase_deep_ketosis_solid
+        FastingMilestone.RENEWAL -> R.drawable.ic_ft_phase_deep_autophagy_solid
+        FastingMilestone.RESET -> R.drawable.ic_ft_phase_extended_reset_solid
     }
 
     @RequiresApi(36)
@@ -499,20 +500,22 @@ class NotificationHelper @Inject constructor(
 
     private fun milestoneBanner(milestone: FastingMilestone): TransientLiveBanner {
         val title = when (milestone) {
-            FastingMilestone.FAT_BURNING -> "Fat Burning reached"
-            FastingMilestone.KETOSIS,
-            FastingMilestone.DEEP_KETOSIS -> "Ketosis reached"
-            FastingMilestone.AUTOPHAGY,
-            FastingMilestone.EXTENDED_48H,
-            FastingMilestone.EXTENDED_72H -> "Autophagy reached"
+            FastingMilestone.INSULIN_DROP -> "Insulin dropping"
+            FastingMilestone.OXIDATION -> "Oxidation reached"
+            FastingMilestone.KETOSIS -> "Ketosis reached"
+            FastingMilestone.AUTOPHAGY -> "Autophagy reached"
+            FastingMilestone.SURGE -> "Surge reached"
+            FastingMilestone.RENEWAL -> "Renewal reached"
+            FastingMilestone.RESET -> "Reset reached"
         }
         val shortText = when (milestone) {
-            FastingMilestone.FAT_BURNING -> "Burn"
-            FastingMilestone.KETOSIS,
-            FastingMilestone.DEEP_KETOSIS -> "Ketosis"
-            FastingMilestone.AUTOPHAGY -> "Auto"
-            FastingMilestone.EXTENDED_48H,
-            FastingMilestone.EXTENDED_72H -> "${milestone.hours}h"
+            FastingMilestone.INSULIN_DROP -> "Drop"
+            FastingMilestone.OXIDATION -> "Burn"
+            FastingMilestone.KETOSIS -> "Ketosis"
+            FastingMilestone.AUTOPHAGY -> "Cleanup"
+            FastingMilestone.SURGE -> "Surge"
+            FastingMilestone.RENEWAL -> "Renewal"
+            FastingMilestone.RESET -> "Reset"
         }.take(MAX_SHORT_CRITICAL_CHARS)
         return TransientLiveBanner(
             title = title,
@@ -599,8 +602,8 @@ class NotificationHelper @Inject constructor(
         val body = context.getString(R.string.notif_complete_body, durationHours)
         val banner = TransientLiveBanner(
             title = "Goal reached",
-            shortText = "Goal ✓".take(MAX_SHORT_CRITICAL_CHARS),
-            body = body,
+            shortText = "Goal",
+            body = context.getString(R.string.notif_goal_shared_info),
             expiresAtMs = System.currentTimeMillis() + LIVE_BANNER_DURATION_MS
         )
         if (postTransientLiveBanner(banner)) return
@@ -685,20 +688,22 @@ class NotificationHelper @Inject constructor(
     }
 
     private fun milestoneLabel(milestone: FastingMilestone): String = when (milestone) {
-        FastingMilestone.FAT_BURNING -> context.getString(R.string.phase_fat_burning)
-        FastingMilestone.KETOSIS -> context.getString(R.string.phase_ketosis)
-        FastingMilestone.DEEP_KETOSIS -> context.getString(R.string.phase_deep_ketosis)
-        FastingMilestone.AUTOPHAGY -> context.getString(R.string.phase_autophagy)
-        FastingMilestone.EXTENDED_48H -> context.getString(R.string.phase_deep_autophagy)
-        FastingMilestone.EXTENDED_72H -> context.getString(R.string.phase_extended_reset)
+        FastingMilestone.INSULIN_DROP -> context.getString(R.string.milestone_4h_title)
+        FastingMilestone.OXIDATION -> context.getString(R.string.milestone_12h_title)
+        FastingMilestone.KETOSIS -> context.getString(R.string.milestone_16h_title)
+        FastingMilestone.AUTOPHAGY -> context.getString(R.string.milestone_24h_title)
+        FastingMilestone.SURGE -> context.getString(R.string.milestone_36h_title)
+        FastingMilestone.RENEWAL -> context.getString(R.string.milestone_48h_title)
+        FastingMilestone.RESET -> context.getString(R.string.milestone_72h_title)
     }
 
     private fun milestoneDescription(milestone: FastingMilestone): String = when (milestone) {
-        FastingMilestone.FAT_BURNING -> context.getString(R.string.milestone_12h_desc)
+        FastingMilestone.INSULIN_DROP -> context.getString(R.string.milestone_4h_desc)
+        FastingMilestone.OXIDATION -> context.getString(R.string.milestone_12h_desc)
         FastingMilestone.KETOSIS -> context.getString(R.string.milestone_16h_desc)
-        FastingMilestone.DEEP_KETOSIS -> context.getString(R.string.milestone_18h_desc)
         FastingMilestone.AUTOPHAGY -> context.getString(R.string.milestone_24h_desc)
-        FastingMilestone.EXTENDED_48H -> context.getString(R.string.milestone_48h_desc)
-        FastingMilestone.EXTENDED_72H -> context.getString(R.string.milestone_72h_desc)
+        FastingMilestone.SURGE -> context.getString(R.string.milestone_36h_desc)
+        FastingMilestone.RENEWAL -> context.getString(R.string.milestone_48h_desc)
+        FastingMilestone.RESET -> context.getString(R.string.milestone_72h_desc)
     }
 }

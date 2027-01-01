@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.fastingtracker.R
-import com.fastingtracker.ui.theme.AppPrimaryBarHeight
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
 import com.fastingtracker.ui.theme.LocalThemeStudioConfig
 import java.time.Instant
@@ -116,6 +115,27 @@ fun KetoneWheelColumn(
                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                 currentOnSelected(logical)
             }
+        }
+    }
+
+    // Keep wheel visually in sync when its selectedIndex is changed externally
+    // (e.g. paired fasting/eating wheels). Skips when already centered to avoid feedback loops.
+    LaunchedEffect(selectedIndex) {
+        val centered = centeredVirtualIndex
+        val currentLogical = if (centered >= 0) {
+            if (circular) ((centered % count) + count) % count else centered
+        } else {
+            selectedIndex
+        }
+        if (currentLogical != selectedIndex) {
+            val target = if (circular) {
+                val cycleBase = (listState.firstVisibleItemIndex / count) * count
+                (cycleBase + selectedIndex.coerceIn(0, count - 1))
+                    .coerceIn(0, virtualCount - 1)
+            } else {
+                selectedIndex.coerceIn(0, count - 1)
+            }
+            listState.scrollToItem(target)
         }
     }
 
@@ -286,6 +306,131 @@ fun KetoneDateWheelPicker(
 }
 
 @Composable
+fun KetoneDurationWheelPicker(
+    isExtended: Boolean,
+    fastingHours: Int,
+    eatingHours: Int,
+    onFastingHoursChange: (Int) -> Unit,
+    onEatingHoursChange: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
+    val dailyFastingItems = remember { (12..23).map { it.toString().padStart(2, '0') } }
+    val dailyEatingItems = remember { (1..12).map { it.toString().padStart(2, '0') } }
+    val extendedFastingItems = remember { (24..72).map { it.toString().padStart(2, '0') } }
+    val currentFasting by rememberUpdatedState(fastingHours)
+    val currentEating by rememberUpdatedState(eatingHours)
+    val currentOnFasting by rememberUpdatedState(onFastingHoursChange)
+    val currentOnEating by rememberUpdatedState(onEatingHoursChange)
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(studio.cardCornerDp.dp),
+        color = resolved.card,
+        border = if (studio.cardBorderDp > 0f) {
+            BorderStroke(studio.cardBorderDp.dp, resolved.border)
+        } else {
+            null
+        }
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.plan_wheel_fasting_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = resolved.suggestionText,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (isExtended) {
+                    val index = (fastingHours.coerceIn(24, 72) - 24)
+                    KetoneWheelColumn(
+                        items = extendedFastingItems,
+                        selectedIndex = index,
+                        onSelectedIndexChanged = { selected ->
+                            val newFasting = 24 + selected.coerceIn(0, 48)
+                            if (newFasting != currentFasting) {
+                                currentOnFasting(newFasting)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else {
+                    val index = (fastingHours.coerceIn(12, 23) - 12)
+                    KetoneWheelColumn(
+                        items = dailyFastingItems,
+                        selectedIndex = index,
+                        onSelectedIndexChanged = { selected ->
+                            val newFasting = 12 + selected.coerceIn(0, 11)
+                            if (newFasting != currentFasting) {
+                                currentOnFasting(newFasting)
+                                val newEating = 24 - newFasting
+                                if (newEating != currentEating) {
+                                    currentOnEating(newEating)
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.plan_wheel_eating_label),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = resolved.suggestionText,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (isExtended) {
+                    KetoneWheelColumn(
+                        items = listOf("00"),
+                        selectedIndex = 0,
+                        onSelectedIndexChanged = {},
+                        modifier = Modifier.fillMaxWidth(),
+                        circular = false
+                    )
+                } else {
+                    val index = (eatingHours.coerceIn(1, 12) - 1)
+                    KetoneWheelColumn(
+                        items = dailyEatingItems,
+                        selectedIndex = index,
+                        onSelectedIndexChanged = { selected ->
+                            val newEating = 1 + selected.coerceIn(0, 11)
+                            if (newEating != currentEating) {
+                                currentOnEating(newEating)
+                                val newFasting = 24 - newEating
+                                if (newFasting != currentFasting) {
+                                    currentOnFasting(newFasting)
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun KetoneDateTimePickerDialog(
     initialInstant: Instant,
     onConfirm: (Instant) -> Unit,
@@ -348,14 +493,29 @@ fun KetoneDateTimePickerDialog(
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Text(
-                        text = preview,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = resolved.mainText,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(studio.pillCornerDp.dp),
+                            color = resolved.pill,
+                            border = if (studio.pillBorderDp > 0f) {
+                                BorderStroke(studio.pillBorderDp.dp, resolved.border)
+                            } else {
+                                null
+                            }
+                        ) {
+                            Text(
+                                text = preview,
+                                color = resolved.pillText,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Medium,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                            )
+                        }
+                    }
                     KetoneSegmentedBar(
                         options = listOf("Date", "Time"),
                         selectedIndex = selectedTab,
@@ -387,7 +547,7 @@ fun KetoneDateTimePickerDialog(
                             onClick = onDismiss,
                             modifier = Modifier
                                 .weight(1f)
-                                .height(AppPrimaryBarHeight),
+                                .height(40.dp),
                             shape = buttonShape,
                             color = Color.Transparent,
                             border = BorderStroke(1.dp, resolved.border)
@@ -395,13 +555,13 @@ fun KetoneDateTimePickerDialog(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(horizontal = 16.dp),
+                                    .padding(PaddingValues(horizontal = 16.dp, vertical = 0.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = stringResource(R.string.cancel),
                                     color = resolved.mainText,
-                                    fontSize = 17.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     softWrap = false,
@@ -418,7 +578,7 @@ fun KetoneDateTimePickerDialog(
                             },
                             modifier = Modifier
                                 .weight(1f)
-                                .height(AppPrimaryBarHeight),
+                                .height(40.dp),
                             shape = buttonShape,
                             color = resolved.bigButton,
                             border = if (studio.buttonBorderDp > 0f) {
@@ -430,13 +590,13 @@ fun KetoneDateTimePickerDialog(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .padding(horizontal = 16.dp),
+                                    .padding(PaddingValues(horizontal = 16.dp, vertical = 0.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
                                     text = stringResource(R.string.save),
                                     color = resolved.buttonText,
-                                    fontSize = 17.sp,
+                                    fontSize = 14.sp,
                                     fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
                                     softWrap = false,

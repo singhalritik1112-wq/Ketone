@@ -49,7 +49,7 @@ class FastingAlarmScheduler @Inject constructor(
             )
         }
 
-        // 2. Metabolic milestone alarms (12h, 16h, 18h, 24h, 48h, 72h)
+        // 2. Metabolic milestone alarms (4h, 12h, 16h, 24h, 36h, 48h, 72h)
         FastingMilestone.entries.forEach { milestone ->
             val milestoneTrigger = startMillis + milestone.hours * 3600_000L
             if (milestoneTrigger > nowMillis) {

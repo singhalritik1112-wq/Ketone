@@ -47,13 +47,22 @@
     <string name="phase_deep_autophagy">Deep Autophagy</string>
     <string name="phase_extended_reset">Extended Reset</string>
 
-    <string name="milestone_0h_desc">Insulin drops after your last meal as digestion winds down.</string>
-    <string name="milestone_12h_desc">Glycogen stores drop and your body shifts toward fat oxidation.</string>
-    <string name="milestone_16h_desc">Ketone levels rise, supporting steady energy and mental clarity.</string>
-    <string name="milestone_18h_desc">Ketone production deepens and growth hormone begins to rise.</string>
-    <string name="milestone_24h_desc">Cells activate self-renewal and recycle damaged components.</string>
-    <string name="milestone_48h_desc">Deeper cellular renewal phase. Stay hydrated with electrolytes.</string>
-    <string name="milestone_72h_desc">Advanced extended fast. Listen to your body and refeed gently.</string>
+    <string name="milestone_0h_desc">Your last meal is done digesting and blood sugar is settling down. Insulin drops next as your body starts using stored sugar for energy.</string>
+    <string name="milestone_18h_desc">With sugar cleared out, fat burning and cell cleanup speed up together while growth hormone rises to protect your muscle.</string>
+    <string name="milestone_4h_title">Insulin Drop</string>
+    <string name="milestone_4h_desc">Your last meal is done digesting and blood sugar is settling down. Insulin drops next as your body starts using stored sugar for energy.</string>
+    <string name="milestone_12h_title">Oxidation</string>
+    <string name="milestone_12h_desc">Stored sugar is running low, so your body is switching over to burn fat for energy.</string>
+    <string name="milestone_16h_title">Ketosis</string>
+    <string name="milestone_16h_desc">Your body is turning fat into ketones to fuel your brain. Hunger usually drops and focus gets steadier from here.</string>
+    <string name="milestone_24h_title">Autophagy</string>
+    <string name="milestone_24h_desc">A full day in—your cells are starting cleanup mode, breaking down and recycling old, worn-out parts.</string>
+    <string name="milestone_36h_title">Surge</string>
+    <string name="milestone_36h_desc">With sugar cleared out, fat burning and cell cleanup speed up together while growth hormone rises to protect your muscle.</string>
+    <string name="milestone_48h_title">Renewal</string>
+    <string name="milestone_48h_desc">Growth hormone is near its peak. Your body focuses on deep repair, lower inflammation, and recovery.</string>
+    <string name="milestone_72h_title">Reset</string>
+    <string name="milestone_72h_desc">Your body is clearing out older immune cells so it can build fresh ones once you eat again.</string>
     <string name="milestone_unlocked">Unlocked</string>
     <string name="milestone_locked">Upcoming</string>
     <string name="metabolic_timeline_title">Metabolic Timeline</string>
@@ -78,6 +87,8 @@
     <string name="plan_create_custom">Create custom plan</string>
     <string name="plan_new_custom_title">New Custom Plan</string>
     <string name="plan_builder_fasting_hours">Fasting hours</string>
+    <string name="plan_wheel_fasting_label">Fasting (h)</string>
+    <string name="plan_wheel_eating_label">Eating (h)</string>
     <string name="plan_builder_eating_auto">Eating window: %1$dh (auto)</string>
     <string name="plan_builder_save">Save plan</string>
     <string name="plan_back">Back</string>
@@ -304,12 +315,13 @@
     <string name="channel_reminder_desc">Alerts when your fasting target is reached</string>
 
     <string name="notif_ongoing_title_format">%1$s · %2$s</string>
-    <string name="notif_ongoing_goal_reached">%1$s · Goal Reached</string>
+    <string name="notif_ongoing_goal_reached">%1$s · Goal reached</string>
     <string name="notif_ongoing_body_format">Started %1$s · Target %2$s</string>
     <string name="notif_eating_title_format">%1$s · Eating Window</string>
     <string name="notif_eating_body_format">Ended %1$s · Next fast %2$s</string>
     <string name="notif_milestone_title_format">%1$s Reached</string>
     <string name="notif_complete_body">You completed your %1$dh fasting target. Great work!</string>
+    <string name="notif_goal_shared_info">You hit your target. Wrap up whenever you\'re ready, or keep going into overtime.</string>
 
     <!-- Widget & Shortcuts -->
     <string name="widget_description">Track your active fast or eating window at a glance.</string>

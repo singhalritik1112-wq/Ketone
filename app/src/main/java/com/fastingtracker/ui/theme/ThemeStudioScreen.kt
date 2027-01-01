@@ -43,6 +43,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,8 +76,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -190,35 +194,39 @@ fun ThemeStudioScreen(
                 }
             }
 
-            item {
-                LayoutCard()
+            if (category == StudioCategory.CORNERS) {
+                item {
+                    LayoutCard()
+                }
             }
 
-            item {
-                AppearanceCard(
-                    selectedTheme = settingsUiState.theme,
-                    extraDarkEnabled = studio.extraDarkEnabled,
-                    onThemeSelected = { index ->
-                        when (index) {
-                            0 -> {
-                                settingsViewModel.onThemeChange(AppTheme.SYSTEM)
-                                ThemeStudioStore.setExtraDark(context, false)
-                            }
-                            1 -> {
-                                settingsViewModel.onThemeChange(AppTheme.LIGHT)
-                                ThemeStudioStore.setExtraDark(context, false)
-                            }
-                            2 -> {
-                                settingsViewModel.onThemeChange(AppTheme.DARK)
-                                ThemeStudioStore.setExtraDark(context, false)
-                            }
-                            3 -> {
-                                settingsViewModel.onThemeChange(AppTheme.DARK)
-                                ThemeStudioStore.setExtraDark(context, true)
+            if (category == StudioCategory.COLORS) {
+                item {
+                    AppearanceCard(
+                        selectedTheme = settingsUiState.theme,
+                        extraDarkEnabled = studio.extraDarkEnabled,
+                        onThemeSelected = { index ->
+                            when (index) {
+                                0 -> {
+                                    settingsViewModel.onThemeChange(AppTheme.SYSTEM)
+                                    ThemeStudioStore.setExtraDark(context, false)
+                                }
+                                1 -> {
+                                    settingsViewModel.onThemeChange(AppTheme.LIGHT)
+                                    ThemeStudioStore.setExtraDark(context, false)
+                                }
+                                2 -> {
+                                    settingsViewModel.onThemeChange(AppTheme.DARK)
+                                    ThemeStudioStore.setExtraDark(context, false)
+                                }
+                                3 -> {
+                                    settingsViewModel.onThemeChange(AppTheme.DARK)
+                                    ThemeStudioStore.setExtraDark(context, true)
+                                }
                             }
                         }
-                    }
-                )
+                    )
+                }
             }
 
             item {
@@ -502,7 +510,7 @@ private fun StudioGroupCard(
     ) {
         Column(
             modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             KetoneSectionHeader(text = title)
             content()
@@ -694,7 +702,7 @@ private fun CornersCategory(
     val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StudioGroupCard(title = stringResource(R.string.studio_group_containers)) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 listOf(ThemeCornerSlot.CARD, ThemeCornerSlot.BENTO, ThemeCornerSlot.SHEET).forEach { slot ->
                     CornerStepperRow(
                         label = stringResource(themeCornerSlotLabelRes(slot)),
@@ -711,7 +719,7 @@ private fun CornersCategory(
             }
         }
         StudioGroupCard(title = stringResource(R.string.studio_group_controls)) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 listOf(
                     ThemeCornerSlot.BUTTON,
                     ThemeCornerSlot.PILL,
@@ -813,47 +821,66 @@ private fun CornerStepperRow(
     onReset: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Row(
-            modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(10.dp))
-                .combinedClickable(
-                    onClick = {},
-                    onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onReset()
-                    }
-                ),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            ElementPreviewCircle(
-                fill = previewColor,
-                borderDp = previewBorderDp,
-                resolved = resolved
-            )
-            Text(
-                text = label,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = resolved.mainText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .combinedClickable(
+                        onClick = {},
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onReset()
+                        }
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ElementPreviewCircle(
+                    fill = previewColor,
+                    borderDp = previewBorderDp,
+                    resolved = resolved
+                )
+                Text(
+                    text = label,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = resolved.mainText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            ValueStepperPill(
+                value = value,
+                isDecimal = false,
+                step = CORNER_STEP,
+                minValue = minValue,
+                maxValue = maxValue,
+                resolved = resolved,
+                onValueChange = onValueChange
             )
         }
-        ValueStepperPill(
-            value = value,
-            isDecimal = false,
-            step = CORNER_STEP,
-            minValue = minValue,
-            maxValue = maxValue,
-            resolved = resolved,
-            onValueChange = onValueChange
+        Slider(
+            value = value.coerceIn(minValue, maxValue),
+            onValueChange = { raw ->
+                val snapped = raw.roundToInt().toFloat().coerceIn(minValue, maxValue)
+                if (snapped != value) onValueChange(snapped)
+            },
+            valueRange = minValue..maxValue,
+            colors = SliderDefaults.colors(
+                thumbColor = resolved.accent,
+                activeTrackColor = resolved.accent,
+                inactiveTrackColor = resolved.ringTrack
+            ),
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -867,7 +894,7 @@ private fun BordersCategory(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StudioGroupCard(title = stringResource(R.string.studio_group_containers)) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 listOf(ThemeBorderSlot.CARD, ThemeBorderSlot.BENTO).forEach { slot ->
                     BorderStepperRow(
                         label = stringResource(themeBorderSlotLabelRes(slot)),
@@ -883,7 +910,7 @@ private fun BordersCategory(
             }
         }
         StudioGroupCard(title = stringResource(R.string.studio_group_controls)) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 listOf(
                     ThemeBorderSlot.BUTTON,
                     ThemeBorderSlot.PILL,
@@ -920,47 +947,66 @@ private fun BorderStepperRow(
     onReset: () -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Row(
-            modifier = Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(10.dp))
-                .combinedClickable(
-                    onClick = {},
-                    onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onReset()
-                    }
-                ),
+            modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            ElementPreviewCircle(
-                fill = previewColor,
-                borderDp = value,
-                resolved = resolved
-            )
-            Text(
-                text = label,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Medium,
-                color = resolved.mainText,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(10.dp))
+                    .combinedClickable(
+                        onClick = {},
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onReset()
+                        }
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                ElementPreviewCircle(
+                    fill = previewColor,
+                    borderDp = value,
+                    resolved = resolved
+                )
+                Text(
+                    text = label,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = resolved.mainText,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            ValueStepperPill(
+                value = value,
+                isDecimal = true,
+                step = BORDER_STEP,
+                minValue = 0f,
+                maxValue = 3f,
+                resolved = resolved,
+                onValueChange = onValueChange
             )
         }
-        ValueStepperPill(
-            value = value,
-            isDecimal = true,
-            step = BORDER_STEP,
-            minValue = 0f,
-            maxValue = 3f,
-            resolved = resolved,
-            onValueChange = onValueChange
+        Slider(
+            value = value.coerceIn(0f, 3f),
+            onValueChange = { raw ->
+                val snapped = ((raw * 10f).roundToInt() / 10f).coerceIn(0f, 3f)
+                if (snapped != value) onValueChange(snapped)
+            },
+            valueRange = 0f..3f,
+            colors = SliderDefaults.colors(
+                thumbColor = resolved.accent,
+                activeTrackColor = resolved.accent,
+                inactiveTrackColor = resolved.ringTrack
+            ),
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
@@ -975,10 +1021,9 @@ private fun ValueStepperPill(
     resolved: ResolvedThemeColors,
     onValueChange: (Float) -> Unit
 ) {
-    val studio = LocalThemeStudioConfig.current
     var isEditing by remember { mutableStateOf(false) }
     var hadFocus by remember { mutableStateOf(false) }
-    var text by remember { mutableStateOf("") }
+    var textFieldValue by remember { mutableStateOf(TextFieldValue("")) }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
 
@@ -995,17 +1040,21 @@ private fun ValueStepperPill(
     }
 
     fun startEditing() {
-        text = if (isDecimal) {
+        val raw = if (isDecimal) {
             String.format(Locale.US, "%.1f", value)
         } else {
             value.roundToInt().toString()
         }
+        textFieldValue = TextFieldValue(
+            text = raw,
+            selection = TextRange(0, raw.length)
+        )
         hadFocus = false
         isEditing = true
     }
 
     fun parseAndCommit(apply: Boolean): Float? {
-        val parsed = text.trim().replace(',', '.').toFloatOrNull()
+        val parsed = textFieldValue.text.trim().replace(',', '.').toFloatOrNull()
         val snapped = if (parsed != null && parsed.isFinite()) snap(parsed) else null
         if (apply && snapped != null) onValueChange(snapped)
         isEditing = false
@@ -1030,77 +1079,74 @@ private fun ValueStepperPill(
         }
     }
 
-    Surface(
-        shape = RoundedCornerShape(studio.pillCornerDp.dp),
-        color = resolved.pill,
-        border = if (studio.pillBorderDp > 0f) {
-            BorderStroke(studio.pillBorderDp.dp, resolved.border)
-        } else {
-            null
-        }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-        ) {
-            HoldableStepperButton(
-                icon = Icons.Rounded.Remove,
-                contentDescription = stringResource(R.string.action_decrease),
-                tint = resolved.mainText,
-                onStep = { stepBy(-step) }
-            )
-            if (isEditing) {
-                BasicTextField(
-                    value = text,
-                    onValueChange = { raw ->
-                        text = raw.filter { it.isDigit() || it == '.' || it == ',' || it == '-' }.take(6)
-                    },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = if (isDecimal) KeyboardType.Decimal else KeyboardType.Number,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(
-                        onDone = { parseAndCommit(apply = true) }
-                    ),
-                    cursorBrush = SolidColor(resolved.accent),
-                    textStyle = MaterialTheme.typography.labelMedium.copy(
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = resolved.mainText,
-                        textAlign = TextAlign.Center
-                    ),
-                    modifier = Modifier
-                        .widthIn(min = 42.dp, max = 56.dp)
-                        .focusRequester(focusRequester)
-                        .onFocusChanged { focusState ->
-                            if (focusState.isFocused) {
-                                hadFocus = true
-                            } else if (hadFocus) {
-                                parseAndCommit(apply = true)
-                            }
-                        }
-                )
-            } else {
-                Text(
-                    text = formattedValue(value),
-                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+        HoldableStepperButton(
+            icon = Icons.Rounded.Remove,
+            contentDescription = stringResource(R.string.action_decrease),
+            tint = resolved.mainText,
+            onStep = { stepBy(-step) }
+        )
+        if (isEditing) {
+            BasicTextField(
+                value = textFieldValue,
+                onValueChange = { raw ->
+                    val filtered = raw.text
+                        .filter { it.isDigit() || it == '.' || it == ',' || it == '-' }
+                        .take(6)
+                    textFieldValue = TextFieldValue(
+                        text = filtered,
+                        selection = TextRange(filtered.length)
+                    )
+                },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = if (isDecimal) KeyboardType.Decimal else KeyboardType.Number,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { parseAndCommit(apply = true) }
+                ),
+                cursorBrush = SolidColor(resolved.accent),
+                textStyle = MaterialTheme.typography.labelMedium.copy(
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = resolved.mainText,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(onClick = { startEditing() })
-                        .padding(horizontal = 6.dp, vertical = 4.dp)
-                )
-            }
-            HoldableStepperButton(
-                icon = Icons.Rounded.Add,
-                contentDescription = stringResource(R.string.action_increase),
-                tint = resolved.mainText,
-                onStep = { stepBy(step) }
+                    textAlign = TextAlign.Center
+                ),
+                modifier = Modifier
+                    .widthIn(min = 42.dp, max = 56.dp)
+                    .focusRequester(focusRequester)
+                    .onFocusChanged { focusState ->
+                        if (focusState.isFocused) {
+                            hadFocus = true
+                        } else if (hadFocus) {
+                            parseAndCommit(apply = true)
+                        }
+                    }
+            )
+        } else {
+            Text(
+                text = formattedValue(value),
+                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = resolved.mainText,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = { startEditing() })
+                    .padding(horizontal = 6.dp, vertical = 6.dp)
             )
         }
+        HoldableStepperButton(
+            icon = Icons.Rounded.Add,
+            contentDescription = stringResource(R.string.action_increase),
+            tint = resolved.mainText,
+            onStep = { stepBy(step) }
+        )
     }
 }
 
@@ -1112,46 +1158,58 @@ private fun HoldableStepperButton(
     onStep: () -> Unit,
     enabled: Boolean = true
 ) {
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
     val currentOnStep = rememberUpdatedState(onStep)
     val currentEnabled = rememberUpdatedState(enabled)
     val haptic = LocalHapticFeedback.current
-    Box(
-        modifier = Modifier
-            .size(28.dp)
-            .clip(CircleShape)
-            .pointerInput(Unit) {
-                coroutineScope {
-                    awaitEachGesture {
-                        awaitFirstDown(requireUnconsumed = false)
-                        if (currentEnabled.value) {
-                            currentOnStep.value()
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        }
-                        val repeatJob = launch {
-                            kotlinx.coroutines.delay(350)
-                            while (isActive) {
-                                if (currentEnabled.value) {
-                                    currentOnStep.value()
+    Surface(
+        modifier = Modifier.size(32.dp),
+        shape = CircleShape,
+        color = resolved.pill,
+        border = if (studio.pillBorderDp > 0f) {
+            BorderStroke(studio.pillBorderDp.dp, resolved.border)
+        } else {
+            null
+        }
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    coroutineScope {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            if (currentEnabled.value) {
+                                currentOnStep.value()
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
+                            val repeatJob = launch {
+                                kotlinx.coroutines.delay(350)
+                                while (isActive) {
+                                    if (currentEnabled.value) {
+                                        currentOnStep.value()
+                                    }
+                                    kotlinx.coroutines.delay(65)
                                 }
-                                kotlinx.coroutines.delay(65)
+                            }
+                            try {
+                                waitForUpOrCancellation()
+                            } finally {
+                                repeatJob.cancel()
                             }
                         }
-                        try {
-                            waitForUpOrCancellation()
-                        } finally {
-                            repeatJob.cancel()
-                        }
                     }
-                }
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(15.dp),
-            tint = tint
-        )
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = contentDescription,
+                modifier = Modifier.size(16.dp),
+                tint = tint
+            )
+        }
     }
 }
 

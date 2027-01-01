@@ -761,27 +761,11 @@ private fun TimerScreenBody(
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = "${ms.hours}h · ${stringResource(ms.titleRes)}",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    color = resolved.cardHeaderText
-                                )
-                                Surface(
-                                    shape = CircleShape,
-                                    color = if (unlocked) fastingColors.fastSoftBg else MaterialTheme.colorScheme.surfaceContainer
-                                ) {
-                                    Text(
-                                        text = stringResource(if (unlocked) R.string.milestone_unlocked else R.string.milestone_locked),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (unlocked) MaterialTheme.colorScheme.primary else resolved.suggestionText,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
+                            Text(
+                                text = "${ms.hours}h · ${stringResource(ms.titleRes)}",
+                                style = MaterialTheme.typography.titleSmall,
+                                color = resolved.cardHeaderText
+                            )
                             Spacer(modifier = Modifier.height(4.dp))
                             Text(
                                 text = stringResource(ms.descRes),
@@ -954,7 +938,7 @@ private fun MetabolicTimelineSheet(
     val stages = FastingVisuals.ALL_METABOLIC_STAGES
     val elapsedHours = elapsedSeconds?.let { it / 3600.0 }
     val currentIndex = if (elapsedHours != null) {
-        stages.indexOfLast { elapsedHours >= it.hours }.coerceAtLeast(0)
+        stages.indexOfLast { elapsedHours >= it.hours }
     } else -1
     val nextStage = if (elapsedSeconds != null) {
         stages.firstOrNull { it.hours * 3600L > elapsedSeconds }
@@ -1056,28 +1040,20 @@ private fun MetabolicTimelineSheet(
                                     style = MaterialTheme.typography.titleSmall,
                                     color = resolved.cardHeaderText
                                 )
-                                if (elapsedHours != null) {
-                                    val statusText = when {
-                                        isCurrent -> stringResource(R.string.metabolic_current_badge)
-                                        isUnlocked -> stringResource(R.string.milestone_unlocked)
-                                        else -> stringResource(R.string.milestone_locked)
+                                if (elapsedHours != null && (isCurrent || isUnlocked)) {
+                                    val statusText = if (isCurrent) {
+                                        stringResource(R.string.metabolic_current_badge)
+                                    } else {
+                                        stringResource(R.string.milestone_unlocked)
                                     }
                                     Surface(
                                         shape = CircleShape,
-                                        color = if (isCurrent || isUnlocked) {
-                                            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                                        } else {
-                                            MaterialTheme.colorScheme.surfaceContainerHigh
-                                        }
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                                     ) {
                                         Text(
                                             text = statusText,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = if (isCurrent || isUnlocked) {
-                                                MaterialTheme.colorScheme.primary
-                                            } else {
-                                                resolved.suggestionText
-                                            },
+                                            color = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                         )
                                     }
