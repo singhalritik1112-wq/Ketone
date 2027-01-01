@@ -52,7 +52,6 @@ import com.fastingtracker.R
 import com.fastingtracker.domain.model.NotificationType
 import com.fastingtracker.domain.util.EatingWindowReminderCalculator
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
-import com.fastingtracker.ui.theme.AppPrimaryBarHorizontalPadding
 import com.fastingtracker.ui.theme.KetoneSectionHeader
 import com.fastingtracker.ui.theme.KetoneSwitch
 import com.fastingtracker.ui.theme.LocalFastingColors
@@ -114,8 +113,8 @@ fun SettingsScreen(
                     .padding(padding)
                     .navigationBarsPadding(),
                 contentPadding = PaddingValues(
-                    start = AppPrimaryBarHorizontalPadding,
-                    end = AppPrimaryBarHorizontalPadding,
+                    start = studio.viewportMarginDp.dp,
+                    end = studio.viewportMarginDp.dp,
                     top = 16.dp,
                     bottom = AppFloatingBarClearance + 16.dp
                 ),

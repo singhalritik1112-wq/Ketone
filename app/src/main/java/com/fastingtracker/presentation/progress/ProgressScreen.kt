@@ -92,7 +92,6 @@ import com.fastingtracker.presentation.share.ShareCardPeekDialog
 import com.fastingtracker.presentation.share.ShareCardPreviewSheet
 import com.fastingtracker.ui.components.KetoneDateTimePickerDialog
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
-import com.fastingtracker.ui.theme.AppPrimaryBarHorizontalPadding
 import com.fastingtracker.ui.theme.AppPrimaryBarHeight
 import com.fastingtracker.ui.theme.LocalFastingColors
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
@@ -188,8 +187,8 @@ fun ProgressScreen(
                         .padding(padding)
                         .navigationBarsPadding(),
                     contentPadding = PaddingValues(
-                        start = AppPrimaryBarHorizontalPadding,
-                        end = AppPrimaryBarHorizontalPadding,
+                        start = studio.viewportMarginDp.dp,
+                        end = studio.viewportMarginDp.dp,
                         top = 16.dp,
                         bottom = AppFloatingBarClearance + 16.dp
                     ),

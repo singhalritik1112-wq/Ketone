@@ -126,40 +126,13 @@ fun ThemeStudioScreen(
                 .padding(padding)
                 .navigationBarsPadding(),
             contentPadding = PaddingValues(
-                start = AppPrimaryBarHorizontalPadding,
-                end = AppPrimaryBarHorizontalPadding,
+                start = studio.viewportMarginDp.dp,
+                end = studio.viewportMarginDp.dp,
                 top = 16.dp,
                 bottom = AppFloatingBarClearance + 16.dp
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            item {
-                AppearanceCard(
-                    selectedTheme = settingsUiState.theme,
-                    extraDarkEnabled = studio.extraDarkEnabled,
-                    onThemeSelected = { index ->
-                        when (index) {
-                            0 -> {
-                                settingsViewModel.onThemeChange(AppTheme.SYSTEM)
-                                ThemeStudioStore.setExtraDark(context, false)
-                            }
-                            1 -> {
-                                settingsViewModel.onThemeChange(AppTheme.LIGHT)
-                                ThemeStudioStore.setExtraDark(context, false)
-                            }
-                            2 -> {
-                                settingsViewModel.onThemeChange(AppTheme.DARK)
-                                ThemeStudioStore.setExtraDark(context, false)
-                            }
-                            3 -> {
-                                settingsViewModel.onThemeChange(AppTheme.DARK)
-                                ThemeStudioStore.setExtraDark(context, true)
-                            }
-                        }
-                    }
-                )
-            }
-
             item {
                 val categories = listOf(
                     StudioCategory.COLORS to stringResource(R.string.theme_studio_colors),
@@ -215,6 +188,37 @@ fun ThemeStudioScreen(
                         }
                     )
                 }
+            }
+
+            item {
+                LayoutCard()
+            }
+
+            item {
+                AppearanceCard(
+                    selectedTheme = settingsUiState.theme,
+                    extraDarkEnabled = studio.extraDarkEnabled,
+                    onThemeSelected = { index ->
+                        when (index) {
+                            0 -> {
+                                settingsViewModel.onThemeChange(AppTheme.SYSTEM)
+                                ThemeStudioStore.setExtraDark(context, false)
+                            }
+                            1 -> {
+                                settingsViewModel.onThemeChange(AppTheme.LIGHT)
+                                ThemeStudioStore.setExtraDark(context, false)
+                            }
+                            2 -> {
+                                settingsViewModel.onThemeChange(AppTheme.DARK)
+                                ThemeStudioStore.setExtraDark(context, false)
+                            }
+                            3 -> {
+                                settingsViewModel.onThemeChange(AppTheme.DARK)
+                                ThemeStudioStore.setExtraDark(context, true)
+                            }
+                        }
+                    }
+                )
             }
 
             item {
@@ -384,6 +388,36 @@ private fun SolidActionPill(
                 textAlign = TextAlign.Center
             )
         }
+    }
+}
+
+@Composable
+private fun LayoutCard() {
+    val context = LocalContext.current
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
+    StudioGroupCard(title = "LAYOUT") {
+        CornerStepperRow(
+            label = "Viewport Margin",
+            value = studio.viewportMarginDp,
+            previewColor = resolved.background,
+            previewBorderDp = 1f,
+            resolved = resolved,
+            minValue = 8f,
+            maxValue = 32f,
+            onValueChange = { value ->
+                ThemeStudioStore.updateViewportMarginDp(
+                    context,
+                    value.roundToInt().toFloat().coerceIn(8f, 32f)
+                )
+            },
+            onReset = {
+                ThemeStudioStore.updateViewportMarginDp(
+                    context,
+                    ThemeStudioConfig().viewportMarginDp
+                )
+            }
+        )
     }
 }
 
@@ -657,6 +691,7 @@ private fun CornersCategory(
     onIncrement: (ThemeCornerSlot, Float) -> Unit,
     onResetSlot: (ThemeCornerSlot) -> Unit
 ) {
+    val context = LocalContext.current
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         StudioGroupCard(title = stringResource(R.string.studio_group_containers)) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -695,6 +730,48 @@ private fun CornersCategory(
                         onReset = { onResetSlot(slot) }
                     )
                 }
+                CornerStepperRow(
+                    label = "Switch Pill",
+                    value = studio.switchTrackCornerDp,
+                    previewColor = resolved.switchActiveTrack,
+                    previewBorderDp = studio.switchBorderDp,
+                    resolved = resolved,
+                    minValue = 0f,
+                    maxValue = 16f,
+                    onValueChange = { value ->
+                        ThemeStudioStore.updateSwitchTrackCornerDp(
+                            context,
+                            value.roundToInt().toFloat().coerceIn(0f, 16f)
+                        )
+                    },
+                    onReset = {
+                        ThemeStudioStore.updateSwitchTrackCornerDp(
+                            context,
+                            ThemeStudioConfig().switchTrackCornerDp
+                        )
+                    }
+                )
+                CornerStepperRow(
+                    label = "Switch Knob",
+                    value = studio.switchKnobCornerDp,
+                    previewColor = resolved.switchKnob,
+                    previewBorderDp = 0f,
+                    resolved = resolved,
+                    minValue = 0f,
+                    maxValue = 16f,
+                    onValueChange = { value ->
+                        ThemeStudioStore.updateSwitchKnobCornerDp(
+                            context,
+                            value.roundToInt().toFloat().coerceIn(0f, 16f)
+                        )
+                    },
+                    onReset = {
+                        ThemeStudioStore.updateSwitchKnobCornerDp(
+                            context,
+                            ThemeStudioConfig().switchKnobCornerDp
+                        )
+                    }
+                )
             }
         }
     }
@@ -730,6 +807,8 @@ private fun CornerStepperRow(
     previewColor: Color,
     previewBorderDp: Float,
     resolved: ResolvedThemeColors,
+    minValue: Float = 0f,
+    maxValue: Float = 32f,
     onValueChange: (Float) -> Unit,
     onReset: () -> Unit
 ) {
@@ -771,8 +850,8 @@ private fun CornerStepperRow(
             value = value,
             isDecimal = false,
             step = CORNER_STEP,
-            minValue = 0f,
-            maxValue = 32f,
+            minValue = minValue,
+            maxValue = maxValue,
             resolved = resolved,
             onValueChange = onValueChange
         )

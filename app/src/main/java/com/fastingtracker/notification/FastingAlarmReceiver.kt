@@ -69,6 +69,9 @@ class FastingAlarmReceiver : BroadcastReceiver() {
                     return@launch
                 }
 
+                // Ensure the active live fasting timer is known before routing alerts into it
+                notificationHelper.showOngoingLiveUpdate(progress)
+
                 when (intent.action) {
                     ACTION_MILESTONE -> {
                         val hours = intent.getIntExtra(EXTRA_MILESTONE_HOURS, 0)
@@ -82,7 +85,7 @@ class FastingAlarmReceiver : BroadcastReceiver() {
                     }
                 }
 
-                // Refresh Live Update pill/card and Glance home widgets
+                // Preserve any unexpired transient banner silently on the live timer notification
                 notificationHelper.showOngoingLiveUpdate(progress)
                 widgetUpdater.updateAll()
             } catch (e: Exception) {

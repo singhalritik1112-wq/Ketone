@@ -12,7 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -127,6 +127,9 @@ data class ThemeStudioConfig(
     val bentoCornerDp: Float = 20f,
     val bottomBarCornerDp: Float = 28f,
     val sheetCornerDp: Float = 28f,
+    val viewportMarginDp: Float = 24f,
+    val switchTrackCornerDp: Float = 12f,
+    val switchKnobCornerDp: Float = 9f,
     val colorHistory: List<String> = emptyList()
 ) {
     val hasCustomOverrides: Boolean
@@ -157,7 +160,10 @@ data class ThemeStudioConfig(
                 segmentedCornerDp != defaults.segmentedCornerDp ||
                 bentoCornerDp != defaults.bentoCornerDp ||
                 bottomBarCornerDp != defaults.bottomBarCornerDp ||
-                sheetCornerDp != defaults.sheetCornerDp
+                sheetCornerDp != defaults.sheetCornerDp ||
+                viewportMarginDp != defaults.viewportMarginDp ||
+                switchTrackCornerDp != defaults.switchTrackCornerDp ||
+                switchKnobCornerDp != defaults.switchKnobCornerDp
         }
 
     fun colorHexFor(slot: ThemeColorSlot): String? = when (slot) {
@@ -437,27 +443,29 @@ fun KetoneSwitch(
 ) {
     val studio = LocalThemeStudioConfig.current
     val resolved = LocalResolvedThemeColors.current
+    val trackShape = RoundedCornerShape(studio.switchTrackCornerDp.dp)
+    val knobShape = RoundedCornerShape(studio.switchKnobCornerDp.dp)
     val trackColor by animateColorAsState(
         targetValue = if (checked) resolved.switchActiveTrack else resolved.switchInactiveTrack,
         animationSpec = tween(durationMillis = 180),
         label = "ketone_switch_track"
     )
     val knobOffset by animateDpAsState(
-        targetValue = if (checked) 25.dp else 3.dp,
-        animationSpec = spring(dampingRatio = 0.75f, stiffness = 420f),
+        targetValue = if (checked) 21.dp else 3.dp,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 460f),
         label = "ketone_switch_knob"
     )
     Box(
         modifier = modifier
-            .size(width = 52.dp, height = 30.dp)
+            .size(width = 48.dp, height = 24.dp)
             .alpha(if (enabled) 1f else 0.55f)
-            .background(trackColor, CircleShape)
+            .background(trackColor, trackShape)
             .then(
                 if (studio.switchBorderDp > 0f) {
                     Modifier.border(
                         width = studio.switchBorderDp.dp,
                         color = resolved.border,
-                        shape = CircleShape
+                        shape = trackShape
                     )
                 } else {
                     Modifier
@@ -476,9 +484,9 @@ fun KetoneSwitch(
         Box(
             modifier = Modifier
                 .offset(x = knobOffset)
-                .size(24.dp)
-                .shadow(elevation = 1.5.dp, shape = CircleShape, clip = false)
-                .background(resolved.switchKnob, CircleShape)
+                .size(width = 24.dp, height = 18.dp)
+                .shadow(elevation = 1.5.dp, shape = knobShape, clip = false)
+                .background(resolved.switchKnob, knobShape)
         )
     }
 }
@@ -498,6 +506,9 @@ object ThemeStudioStore {
     private const val KEY_DYNAMIC = "dynamicColorEnabled"
     private const val KEY_EXTRA_DARK = "extraDarkEnabled"
     private const val KEY_COLOR_HISTORY = "colorHistory"
+    private const val KEY_VIEWPORT_MARGIN = "viewportMarginDp"
+    private const val KEY_SWITCH_TRACK_CORNER = "switchTrackCornerDp"
+    private const val KEY_SWITCH_KNOB_CORNER = "switchKnobCornerDp"
     private const val KEY_SCHEMA = "prefs_schema_version"
     private const val SCHEMA_VERSION = 2
     private const val LEGACY_TEXT_KEY = "textHex"
@@ -568,6 +579,9 @@ object ThemeStudioStore {
             bentoCornerDp = readCorner(ThemeCornerSlot.BENTO),
             bottomBarCornerDp = readCorner(ThemeCornerSlot.BOTTOM_BAR),
             sheetCornerDp = readCorner(ThemeCornerSlot.SHEET),
+            viewportMarginDp = prefs.getFloat(KEY_VIEWPORT_MARGIN, defaults.viewportMarginDp).coerceIn(8f, 32f),
+            switchTrackCornerDp = prefs.getFloat(KEY_SWITCH_TRACK_CORNER, defaults.switchTrackCornerDp).coerceIn(0f, 16f),
+            switchKnobCornerDp = prefs.getFloat(KEY_SWITCH_KNOB_CORNER, defaults.switchKnobCornerDp).coerceIn(0f, 16f),
             colorHistory = parseHistory(prefs.getString(KEY_COLOR_HISTORY, null))
         )
         initialized = true
@@ -616,6 +630,24 @@ object ThemeStudioStore {
         _config.value = _config.value.withCornerDp(slot, clamped)
     }
 
+    fun updateViewportMarginDp(context: Context, dp: Float) {
+        val clamped = dp.coerceIn(8f, 32f)
+        prefs(context).edit().putFloat(KEY_VIEWPORT_MARGIN, clamped).apply()
+        _config.value = _config.value.copy(viewportMarginDp = clamped)
+    }
+
+    fun updateSwitchTrackCornerDp(context: Context, dp: Float) {
+        val clamped = dp.coerceIn(0f, 16f)
+        prefs(context).edit().putFloat(KEY_SWITCH_TRACK_CORNER, clamped).apply()
+        _config.value = _config.value.copy(switchTrackCornerDp = clamped)
+    }
+
+    fun updateSwitchKnobCornerDp(context: Context, dp: Float) {
+        val clamped = dp.coerceIn(0f, 16f)
+        prefs(context).edit().putFloat(KEY_SWITCH_KNOB_CORNER, clamped).apply()
+        _config.value = _config.value.copy(switchKnobCornerDp = clamped)
+    }
+
     fun resetStudio(context: Context) {
         val defaults = ThemeStudioConfig()
         val prefs = prefs(context)
@@ -623,6 +655,9 @@ object ThemeStudioStore {
         ThemeColorSlot.entries.forEach { editor.remove(it.prefKey) }
         ThemeBorderSlot.entries.forEach { editor.putFloat(it.prefKey, defaults.borderDpFor(it)) }
         ThemeCornerSlot.entries.forEach { editor.putFloat(it.prefKey, defaults.cornerDpFor(it)) }
+        editor.putFloat(KEY_VIEWPORT_MARGIN, defaults.viewportMarginDp)
+        editor.putFloat(KEY_SWITCH_TRACK_CORNER, defaults.switchTrackCornerDp)
+        editor.putFloat(KEY_SWITCH_KNOB_CORNER, defaults.switchKnobCornerDp)
         editor.putInt(KEY_SCHEMA, SCHEMA_VERSION)
         editor.remove(KEY_COLOR_HISTORY)
         editor.putBoolean(KEY_DYNAMIC, false)
@@ -638,9 +673,14 @@ object ThemeStudioStore {
         val withBorders = ThemeBorderSlot.entries.fold(cleared) { acc, slot ->
             acc.withBorderDp(slot, defaults.borderDpFor(slot))
         }
-        _config.value = ThemeCornerSlot.entries.fold(withBorders) { acc, slot ->
+        val withCorners = ThemeCornerSlot.entries.fold(withBorders) { acc, slot ->
             acc.withCornerDp(slot, defaults.cornerDpFor(slot))
         }
+        _config.value = withCorners.copy(
+            viewportMarginDp = defaults.viewportMarginDp,
+            switchTrackCornerDp = defaults.switchTrackCornerDp,
+            switchKnobCornerDp = defaults.switchKnobCornerDp
+        )
     }
 
     fun snapshotDynamicIntoStudio(context: Context, live: ResolvedThemeColors) {

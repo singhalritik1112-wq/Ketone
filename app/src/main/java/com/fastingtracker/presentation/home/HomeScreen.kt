@@ -99,7 +99,6 @@ import com.fastingtracker.presentation.share.ShareCardPreviewSheet
 import com.fastingtracker.ui.components.FastingPlansSheet
 import com.fastingtracker.ui.components.KetoneDateTimePickerDialog
 import com.fastingtracker.ui.theme.AppFloatingBarClearance
-import com.fastingtracker.ui.theme.AppPrimaryBarHorizontalPadding
 import com.fastingtracker.ui.theme.AppPrimaryBarHeight
 import com.fastingtracker.ui.theme.LocalFastingColors
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
@@ -479,7 +478,7 @@ private fun TimerScreenBody(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .padding(horizontal = AppPrimaryBarHorizontalPadding)
+            .padding(horizontal = studio.viewportMarginDp.dp)
             .navigationBarsPadding()
             .padding(bottom = AppFloatingBarClearance)
     ) {

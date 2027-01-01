@@ -22,6 +22,11 @@ import com.fastingtracker.domain.repository.NotificationRepository
 import com.fastingtracker.domain.repository.SettingsRepository
 import com.fastingtracker.domain.usecase.statistics.FastingProgress
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -38,12 +43,29 @@ class NotificationHelper @Inject constructor(
     private val notificationManager =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
+    private data class TransientLiveBanner(
+        val title: String,
+        val shortText: String,
+        val body: String,
+        val expiresAtMs: Long
+    )
+
+    private val bannerLock = Any()
+    @Volatile
+    private var activeBanner: TransientLiveBanner? = null
+    @Volatile
+    private var lastFastingProgress: FastingProgress? = null
+    private var bannerGeneration = 0L
+    private val bannerScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
     companion object {
         const val ACTION_END_FAST = "com.fastingtracker.ACTION_END_FAST"
         const val NOTIFICATION_ID_ONGOING = 1001
         const val NOTIFICATION_ID_MILESTONE = 2001
         const val NOTIFICATION_ID_COMPLETED = 2002
         const val NOTIFICATION_ID_EATING_REMINDER = 2003
+        private const val LIVE_BANNER_DURATION_MS = 25_000L
+        private const val MAX_SHORT_CRITICAL_CHARS = 7
 
         /**
          * Compact elapsed text optimized for Android 16 / HyperOS 4 Super Island pill width:
@@ -94,6 +116,29 @@ class NotificationHelper @Inject constructor(
             return
         }
 
+        lastFastingProgress = progress
+        val now = System.currentTimeMillis()
+        val banner = synchronized(bannerLock) {
+            val current = activeBanner
+            if (current != null && now >= current.expiresAtMs) {
+                activeBanner = null
+                null
+            } else {
+                current
+            }
+        }
+        postFastingLiveUpdate(
+            progress = progress,
+            banner = banner,
+            alertOnce = true
+        )
+    }
+
+    private suspend fun postFastingLiveUpdate(
+        progress: FastingProgress,
+        banner: TransientLiveBanner?,
+        alertOnce: Boolean
+    ) {
         val timeFormatter = DateTimeFormatter.ofPattern("HH:mm")
         val zone = ZoneId.systemDefault()
         val startStr = progress.startTime.atZone(zone).format(timeFormatter)
@@ -130,14 +175,22 @@ class NotificationHelper @Inject constructor(
         val lockScreenVisible = settingsRepository.isLockScreenVisible()
         val minimalStyle = settingsRepository.isMinimalNotification()
         val compactElapsed = formatCompactElapsed(progress.elapsedTimeSeconds)
-        val effectiveTitle = if (minimalStyle) {
+        val effectiveTitle = if (banner != null) {
+            banner.title
+        } else if (minimalStyle) {
             if (progress.isGoalReached) {
                 "${context.getString(R.string.notif_complete_title)} · $compactElapsed"
             } else {
                 "$phaseLabel · $compactElapsed"
             }
-        } else title
-        val effectiveBody = if (minimalStyle) null else body
+        } else {
+            title
+        }
+        val effectiveBody = when {
+            banner != null -> banner.body
+            minimalStyle -> null
+            else -> body
+        }
 
         val iconRes = phaseIconRes(progress)
         val notification = if (Build.VERSION.SDK_INT >= 36) {
@@ -146,18 +199,41 @@ class NotificationHelper @Inject constructor(
                 iconRes = iconRes,
                 title = effectiveTitle,
                 body = effectiveBody,
+                banner = banner,
+                alertOnce = alertOnce,
                 openIntent = openIntent,
                 endFastIntent = endFastIntent,
                 promoteToSuperIsland = superIslandEnabled,
                 lockScreenVisible = lockScreenVisible,
                 minimalStyle = minimalStyle
             )
+        } else if (banner != null) {
+            val compatBuilder = NotificationCompat.Builder(context, CHANNEL_ONGOING)
+                .setSmallIcon(iconRes)
+                .setContentTitle(banner.title)
+                .setContentText(banner.body)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(banner.body))
+                .setOngoing(true)
+                .setOnlyAlertOnce(alertOnce)
+                .setVisibility(
+                    if (lockScreenVisible) NotificationCompat.VISIBILITY_PUBLIC
+                    else NotificationCompat.VISIBILITY_SECRET
+                )
+                .setContentIntent(openIntent)
+            if (!minimalStyle) {
+                compatBuilder.addAction(
+                    R.drawable.ic_ft_goal_reached_solid,
+                    context.getString(R.string.end_fast),
+                    endFastIntent
+                )
+            }
+            compatBuilder.build()
         } else {
             val compatBuilder = NotificationCompat.Builder(context, CHANNEL_ONGOING)
                 .setSmallIcon(iconRes)
                 .setContentTitle(effectiveTitle)
                 .setOngoing(true)
-                .setOnlyAlertOnce(true)
+                .setOnlyAlertOnce(alertOnce)
                 .setSilent(true)
                 .setVisibility(
                     if (lockScreenVisible) NotificationCompat.VISIBILITY_PUBLIC
@@ -209,6 +285,8 @@ class NotificationHelper @Inject constructor(
         iconRes: Int,
         title: String,
         body: String?,
+        banner: TransientLiveBanner?,
+        alertOnce: Boolean,
         openIntent: PendingIntent,
         endFastIntent: PendingIntent,
         promoteToSuperIsland: Boolean,
@@ -251,18 +329,24 @@ class NotificationHelper @Inject constructor(
 
         val builder = Notification.Builder(context, CHANNEL_ONGOING)
             .setSmallIcon(iconRes)
-            .setContentTitle(title)
+            .setContentTitle(banner?.title ?: title)
             .setOngoing(true)
-            .setOnlyAlertOnce(true)
+            .setOnlyAlertOnce(alertOnce)
             .setVisibility(
                 if (lockScreenVisible) Notification.VISIBILITY_PUBLIC
                 else Notification.VISIBILITY_SECRET
             )
-            .setStyle(progressStyle)
             .setContentIntent(openIntent)
 
-        if (body != null) {
-            builder.setContentText(body)
+        if (banner != null) {
+            builder
+                .setContentText(banner.body)
+                .setStyle(Notification.BigTextStyle().bigText(banner.body))
+        } else {
+            builder.setStyle(progressStyle)
+            if (body != null) {
+                builder.setContentText(body)
+            }
         }
         if (!minimalStyle) {
             val endAction = Notification.Action.Builder(
@@ -272,16 +356,25 @@ class NotificationHelper @Inject constructor(
             ).build()
             builder.addAction(endAction)
         }
+        val shortCriticalText = banner?.shortText?.take(MAX_SHORT_CRITICAL_CHARS)
+            ?: formatCompactElapsed(progress.elapsedTimeSeconds).take(MAX_SHORT_CRITICAL_CHARS)
         if (promoteToSuperIsland) {
             builder
-                .setShortCriticalText(formatCompactElapsed(progress.elapsedTimeSeconds))
+                .setShortCriticalText(shortCriticalText)
                 .addExtras(Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
+        } else if (banner != null) {
+            builder.setShortCriticalText(shortCriticalText)
         }
 
         return builder.build()
     }
 
     fun cancelOngoingNotification() {
+        lastFastingProgress = null
+        synchronized(bannerLock) {
+            activeBanner = null
+            bannerGeneration += 1
+        }
         notificationManager.cancel(NOTIFICATION_ID_ONGOING)
     }
 
@@ -295,6 +388,11 @@ class NotificationHelper @Inject constructor(
         eatingHours: Int,
         now: java.time.Instant = java.time.Instant.now()
     ) {
+        lastFastingProgress = null
+        synchronized(bannerLock) {
+            activeBanner = null
+            bannerGeneration += 1
+        }
         if (!hasPostPermission()) return
         if (!isTypeEnabled(NotificationType.FASTING_START)) {
             cancelOngoingNotification()
@@ -399,9 +497,75 @@ class NotificationHelper @Inject constructor(
         notificationManager.notify(NOTIFICATION_ID_ONGOING, notification)
     }
 
+    private fun milestoneBanner(milestone: FastingMilestone): TransientLiveBanner {
+        val title = when (milestone) {
+            FastingMilestone.FAT_BURNING -> "Fat Burning reached"
+            FastingMilestone.KETOSIS,
+            FastingMilestone.DEEP_KETOSIS -> "Ketosis reached"
+            FastingMilestone.AUTOPHAGY,
+            FastingMilestone.EXTENDED_48H,
+            FastingMilestone.EXTENDED_72H -> "Autophagy reached"
+        }
+        val shortText = when (milestone) {
+            FastingMilestone.FAT_BURNING -> "Burn"
+            FastingMilestone.KETOSIS,
+            FastingMilestone.DEEP_KETOSIS -> "Ketosis"
+            FastingMilestone.AUTOPHAGY -> "Auto"
+            FastingMilestone.EXTENDED_48H,
+            FastingMilestone.EXTENDED_72H -> "${milestone.hours}h"
+        }.take(MAX_SHORT_CRITICAL_CHARS)
+        return TransientLiveBanner(
+            title = title,
+            shortText = shortText,
+            body = milestoneDescription(milestone),
+            expiresAtMs = System.currentTimeMillis() + LIVE_BANNER_DURATION_MS
+        )
+    }
+
+    private suspend fun postTransientLiveBanner(banner: TransientLiveBanner): Boolean {
+        val progress = lastFastingProgress ?: return false
+        val generation: Long
+        synchronized(bannerLock) {
+            activeBanner = banner
+            bannerGeneration += 1
+            generation = bannerGeneration
+        }
+        postFastingLiveUpdate(
+            progress = progress,
+            banner = banner,
+            alertOnce = false
+        )
+        val delayMs = (banner.expiresAtMs - System.currentTimeMillis()).coerceAtLeast(0L)
+        bannerScope.launch {
+            delay(delayMs)
+            val shouldResume = synchronized(bannerLock) {
+                val current = activeBanner
+                if (
+                    current != null &&
+                    current.expiresAtMs <= System.currentTimeMillis() &&
+                    generation == bannerGeneration
+                ) {
+                    activeBanner = null
+                    true
+                } else {
+                    false
+                }
+            }
+            if (shouldResume) {
+                val latest = lastFastingProgress
+                if (latest != null) {
+                    runCatching { showOngoingLiveUpdate(latest) }
+                }
+            }
+        }
+        return true
+    }
+
     suspend fun showMilestoneNotification(milestone: FastingMilestone) {
         if (!hasPostPermission()) return
         if (!isTypeEnabled(NotificationType.PHASE_MILESTONE)) return
+
+        if (postTransientLiveBanner(milestoneBanner(milestone))) return
 
         val contentIntent = PendingIntent.getActivity(
             context,
@@ -413,36 +577,17 @@ class NotificationHelper @Inject constructor(
         val title = context.getString(R.string.notif_milestone_title_format, milestoneLabel(milestone))
         val desc = milestoneDescription(milestone)
 
-        val shortCriticalLabel = "${milestone.hours}h"
-        val notification = if (Build.VERSION.SDK_INT >= 36) {
-            Notification.Builder(context, CHANNEL_MILESTONE)
-                .setSmallIcon(milestoneIconRes(milestone))
-                .setContentTitle(title)
-                .setContentText(desc)
-                .setContentIntent(contentIntent)
-                .setOngoing(true)
-                .setOnlyAlertOnce(false)
-                .setAutoCancel(true)
-                .setColorized(false)
-                .setShortCriticalText(shortCriticalLabel)
-                .setTimeoutAfter(30_000L)
-                .addExtras(
-                    Bundle().apply { putBoolean("android.requestPromotedOngoing", true) }
-                )
-                .build()
-        } else {
-            NotificationCompat.Builder(context, CHANNEL_MILESTONE)
-                .setSmallIcon(milestoneIconRes(milestone))
-                .setContentTitle(title)
-                .setContentText(desc)
-                .setContentIntent(contentIntent)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .setAutoCancel(true)
-                .setOnlyAlertOnce(false)
-                .setColorized(false)
-                .setTimeoutAfter(30_000L)
-                .build()
-        }
+        val notification = NotificationCompat.Builder(context, CHANNEL_MILESTONE)
+            .setSmallIcon(milestoneIconRes(milestone))
+            .setContentTitle(title)
+            .setContentText(desc)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(desc))
+            .setContentIntent(contentIntent)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(false)
+            .setTimeoutAfter(30_000L)
+            .build()
 
         notificationManager.notify(NOTIFICATION_ID_MILESTONE + milestone.hours, notification)
     }
@@ -450,6 +595,15 @@ class NotificationHelper @Inject constructor(
     suspend fun showFastingCompletedNotification(durationHours: Int) {
         if (!hasPostPermission()) return
         if (!isTypeEnabled(NotificationType.FASTING_END)) return
+
+        val body = context.getString(R.string.notif_complete_body, durationHours)
+        val banner = TransientLiveBanner(
+            title = "Goal reached",
+            shortText = "Goal ✓".take(MAX_SHORT_CRITICAL_CHARS),
+            body = body,
+            expiresAtMs = System.currentTimeMillis() + LIVE_BANNER_DURATION_MS
+        )
+        if (postTransientLiveBanner(banner)) return
 
         val contentIntent = PendingIntent.getActivity(
             context,
@@ -461,7 +615,8 @@ class NotificationHelper @Inject constructor(
         val notification = NotificationCompat.Builder(context, CHANNEL_REMINDER)
             .setSmallIcon(R.drawable.ic_ft_goal_reached_solid)
             .setContentTitle(context.getString(R.string.notif_complete_title))
-            .setContentText(context.getString(R.string.notif_complete_body, durationHours))
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setContentIntent(contentIntent)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)

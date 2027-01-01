@@ -75,7 +75,6 @@ import com.fastingtracker.presentation.home.HomeScreen
 import com.fastingtracker.presentation.progress.ProgressScreen
 import com.fastingtracker.presentation.settings.SettingsScreen
 import com.fastingtracker.ui.theme.AppPrimaryBarHeight
-import com.fastingtracker.ui.theme.AppPrimaryBarHorizontalPadding
 import com.fastingtracker.ui.theme.FastingTrackerTheme
 import com.fastingtracker.ui.theme.LocalResolvedThemeColors
 import com.fastingtracker.ui.theme.LocalThemeStudioConfig
@@ -238,7 +237,7 @@ fun MainScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(horizontal = AppPrimaryBarHorizontalPadding, vertical = 14.dp)
+                .padding(horizontal = studioConfig.viewportMarginDp.dp, vertical = 14.dp)
                 .fillMaxWidth()
                 .height(AppPrimaryBarHeight)
                 .shadow(

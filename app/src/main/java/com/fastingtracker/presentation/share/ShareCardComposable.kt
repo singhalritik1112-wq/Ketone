@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -66,6 +67,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
@@ -90,7 +92,10 @@ import com.fastingtracker.domain.model.ShareCardOptions
 import com.fastingtracker.domain.model.ShareCardPayload
 import com.fastingtracker.domain.model.ShareCardTheme
 import com.fastingtracker.presentation.components.FastingVisuals
+import com.fastingtracker.ui.theme.AppPrimaryBarHeight
 import com.fastingtracker.ui.theme.LocalFastingColors
+import com.fastingtracker.ui.theme.LocalResolvedThemeColors
+import com.fastingtracker.ui.theme.LocalThemeStudioConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -111,9 +116,17 @@ private data class ShareCardPalette(
     val background: Color,
     val ambientGlow: Color,
     val surfaceCard: Color,
+    val surfaceBento: Color,
     val textPrimary: Color,
     val textSecondary: Color,
+    val headerText: Color,
+    val bentoText: Color,
+    val accentText: Color,
     val cardBorder: Color,
+    val cardCornerDp: Float,
+    val bentoCornerDp: Float,
+    val cardBorderDp: Float,
+    val bentoBorderDp: Float,
     val fastPrimary: Color,
     val fastGradientEnd: Color,
     val fastSoftBg: Color,
@@ -134,54 +147,49 @@ private data class ShareCardPalette(
     }
 
     fun heatmapTextColor(hours: Double): Color = when {
-        hours >= 16.0 -> Color.White
+        hours >= 16.0 -> accentText
         hours >= 12.0 -> heatmap2Text
         hours > 0.0 -> textPrimary
         else -> textSecondary.copy(alpha = 0.75f)
     }
+}
 
-    companion object {
-        fun forTheme(theme: ShareCardTheme): ShareCardPalette = when (theme) {
-            ShareCardTheme.WARM_PAPER -> ShareCardPalette(
-                background = Color(0xFFFAF8F5),
-                ambientGlow = Color(0x1CF2A65A),
-                surfaceCard = Color(0xFFFFFFFF),
-                textPrimary = Color(0xFF1F1D1A),
-                textSecondary = Color(0xFF706B63),
-                cardBorder = Color(0x141F1D1A),
-                fastPrimary = Color(0xFFE06D3B),
-                fastGradientEnd = Color(0xFFF2A65A),
-                fastSoftBg = Color(0x1FE06D3B),
-                milestoneGold = Color(0xFFC88A2B),
-                milestoneGoldSoftBg = Color(0x24C88A2B),
-                ringTrack = Color(0xFFEAE4DA),
-                heatmap0 = Color(0xFFEFEAE1),
-                heatmap1 = Color(0xFFF6D5B8),
-                heatmap2 = Color(0xFFEDA36C),
-                heatmap3 = Color(0xFFDC6A38),
-                heatmap2Text = Color(0xFF1F1D1A)
-            )
-            ShareCardTheme.DEEP_CHARCOAL -> ShareCardPalette(
-                background = Color(0xFF131211),
-                ambientGlow = Color(0x17EC7D4B),
-                surfaceCard = Color(0xFF1D1C1A),
-                textPrimary = Color(0xFFF2EFEA),
-                textSecondary = Color(0xFF9E988E),
-                cardBorder = Color(0x17F2EFEA),
-                fastPrimary = Color(0xFFEC7D4B),
-                fastGradientEnd = Color(0xFFF5B46E),
-                fastSoftBg = Color(0x29EC7D4B),
-                milestoneGold = Color(0xFFE3AA4F),
-                milestoneGoldSoftBg = Color(0x2EE3AA4F),
-                ringTrack = Color(0xFF2B2825),
-                heatmap0 = Color(0xFF262421),
-                heatmap1 = Color(0xFF5A3A28),
-                heatmap2 = Color(0xFFA25731),
-                heatmap3 = Color(0xFFE67947),
-                heatmap2Text = Color(0xFFF2EFEA)
-            )
-        }
-    }
+@Composable
+private fun liveShareCardPalette(): ShareCardPalette {
+    val resolved = LocalResolvedThemeColors.current
+    val studio = LocalThemeStudioConfig.current
+    val accent = resolved.accent
+    val ringTrack = resolved.ringTrack
+    val heatmap1 = lerp(ringTrack, accent, 0.34f)
+    val heatmap2 = lerp(ringTrack, accent, 0.67f)
+    val accentText = if (accent.luminance() > 0.72f) resolved.mainText else Color.White
+    return ShareCardPalette(
+        background = resolved.background,
+        ambientGlow = accent.copy(alpha = 0.10f),
+        surfaceCard = resolved.card,
+        surfaceBento = resolved.bento,
+        textPrimary = resolved.mainText,
+        textSecondary = resolved.suggestionText,
+        headerText = resolved.cardHeaderText,
+        bentoText = resolved.bentoText,
+        accentText = accentText,
+        cardBorder = resolved.border,
+        cardCornerDp = studio.cardCornerDp,
+        bentoCornerDp = studio.bentoCornerDp,
+        cardBorderDp = studio.cardBorderDp,
+        bentoBorderDp = studio.bentoBorderDp,
+        fastPrimary = accent,
+        fastGradientEnd = lerp(accent, resolved.background, 0.22f),
+        fastSoftBg = accent.copy(alpha = 0.14f),
+        milestoneGold = accent,
+        milestoneGoldSoftBg = accent.copy(alpha = 0.16f),
+        ringTrack = ringTrack,
+        heatmap0 = ringTrack,
+        heatmap1 = heatmap1,
+        heatmap2 = heatmap2,
+        heatmap3 = accent,
+        heatmap2Text = if (heatmap2.luminance() > 0.55f) resolved.mainText else Color.White
+    )
 }
 
 private val TabularNumStyle = ComposeTextStyle(fontFeatureSettings = "tnum")
@@ -215,7 +223,9 @@ fun ShareCardPeekDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val graphicsLayer = rememberGraphicsLayer()
-    val options = remember(initialTheme) { ShareCardOptions(theme = initialTheme) }
+    val options = remember(initialTheme) {
+        ShareCardOptions(theme = initialTheme, aspectRatio = ShareCardAspectRatio.CARD_3X4)
+    }
     var isExporting by remember { mutableStateOf(false) }
 
     Dialog(
@@ -274,7 +284,7 @@ fun ShareCardPeekDialog(
                                         graphicsLayer.toImageBitmap().asAndroidBitmap()
                                     }.getOrNull()
                                     if (bitmap != null) {
-                                        shareBitmapViaChooser(context, bitmap, options.aspectRatio)
+                                        shareBitmapViaChooser(context, bitmap, ShareCardAspectRatio.CARD_3X4)
                                     }
                                     isExporting = false
                                     onDismiss()
@@ -370,12 +380,18 @@ fun ShareCardPreviewSheet(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val fastingColors = LocalFastingColors.current
+    val studio = LocalThemeStudioConfig.current
+    val resolved = LocalResolvedThemeColors.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val graphicsLayer = rememberGraphicsLayer()
 
     var options by remember(payload, initialTheme) {
-        mutableStateOf(ShareCardOptions(theme = initialTheme))
+        mutableStateOf(
+            ShareCardOptions(
+                theme = initialTheme,
+                aspectRatio = ShareCardAspectRatio.CARD_3X4
+            )
+        )
     }
     var isSharing by remember { mutableStateOf(false) }
 
@@ -387,17 +403,19 @@ fun ShareCardPreviewSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Header: Done | Share Card | 3:4 / 9:16
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            // Header: Done | Share Card (locked 3:4, live theme)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
             ) {
-                TextButton(onClick = onDismiss) {
+                TextButton(
+                    onClick = onDismiss,
+                    modifier = Modifier.align(Alignment.CenterStart)
+                ) {
                     Text(
                         text = stringResource(R.string.done),
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -407,49 +425,25 @@ fun ShareCardPreviewSheet(
                 Text(
                     text = stringResource(R.string.share_card_title),
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.align(Alignment.Center)
                 )
-
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    border = BorderStroke(1.dp, fastingColors.cardBorder)
-                ) {
-                    Row(modifier = Modifier.padding(2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        ShareCardAspectRatio.entries.forEach { ratio ->
-                            val selected = options.aspectRatio == ratio
-                            Surface(
-                                onClick = { options = options.copy(aspectRatio = ratio) },
-                                shape = CircleShape,
-                                color = if (selected) fastingColors.fastSoftBg else Color.Transparent
-                            ) {
-                                Text(
-                                    text = ratio.shortLabel,
-                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
-                                )
-                            }
-                        }
-                    }
-                }
             }
 
-            // Live Card Preview Container
+            // Live 3:4 Card Preview Container
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
                     .height(352.dp),
                 contentAlignment = Alignment.Center
             ) {
-                val ratioFloat = options.aspectRatio.logicalWidthDp.toFloat() / options.aspectRatio.logicalHeightDp.toFloat()
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .aspectRatio(ratioFloat)
+                        .aspectRatio(3f / 4f)
                         .clip(RoundedCornerShape(22.dp))
-                        .border(1.dp, fastingColors.cardBorder, RoundedCornerShape(22.dp))
+                        .border(1.dp, resolved.border, RoundedCornerShape(22.dp))
                 ) {
                     ShareCardScaledBox(
                         payload = payload,
@@ -460,29 +454,11 @@ fun ShareCardPreviewSheet(
                 }
             }
 
-            // 2 Equal-Width Theme Swatches
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                ThemeSwatchButton(
-                    modifier = Modifier.weight(1f),
-                    label = stringResource(R.string.share_theme_warm_paper),
-                    swatchColor = Color(0xFFFAF8F5),
-                    selected = options.theme == ShareCardTheme.WARM_PAPER,
-                    onClick = { options = options.copy(theme = ShareCardTheme.WARM_PAPER) }
-                )
-                ThemeSwatchButton(
-                    modifier = Modifier.weight(1f),
-                    label = stringResource(R.string.share_theme_deep_charcoal),
-                    swatchColor = Color(0xFF131211),
-                    selected = options.theme == ShareCardTheme.DEEP_CHARCOAL,
-                    onClick = { options = options.copy(theme = ShareCardTheme.DEEP_CHARCOAL) }
-                )
-            }
-
             // Equal-Width Dynamic Privacy Chips
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(
+                modifier = Modifier.padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp)
+            ) {
                 Text(
                     text = stringResource(R.string.share_section_display),
                     style = MaterialTheme.typography.labelSmall,
@@ -520,7 +496,7 @@ fun ShareCardPreviewSheet(
                 }
             }
 
-            // Single Native Share CTA (stays open after sharing)
+            // Unified primary Share CTA (matches Start / End / Reset)
             Button(
                 onClick = {
                     if (isSharing) return@Button
@@ -530,78 +506,45 @@ fun ShareCardPreviewSheet(
                             graphicsLayer.toImageBitmap().asAndroidBitmap()
                         }.getOrNull()
                         if (bitmap != null) {
-                            shareBitmapViaChooser(context, bitmap, options.aspectRatio)
+                            shareBitmapViaChooser(context, bitmap, ShareCardAspectRatio.CARD_3X4)
                         }
                         isSharing = false
                     }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
+                    .padding(horizontal = studio.viewportMarginDp.dp)
+                    .height(AppPrimaryBarHeight),
+                shape = RoundedCornerShape(studio.buttonCornerDp.dp),
+                border = if (studio.buttonBorderDp > 0f) {
+                    BorderStroke(studio.buttonBorderDp.dp, resolved.border)
+                } else {
+                    null
+                },
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = Color.White
+                    containerColor = resolved.bigButton,
+                    contentColor = resolved.buttonText
                 )
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Share,
                     contentDescription = null,
-                    modifier = Modifier.size(18.dp)
+                    modifier = Modifier.size(18.dp),
+                    tint = resolved.buttonText
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = stringResource(R.string.share_card_title),
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.labelLarge,
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = resolved.buttonText,
+                    maxLines = 1,
+                    softWrap = false,
+                    textAlign = TextAlign.Center
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun ThemeSwatchButton(
-    modifier: Modifier = Modifier,
-    label: String,
-    swatchColor: Color,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val fastingColors = LocalFastingColors.current
-    Surface(
-        onClick = onClick,
-        modifier = modifier,
-        shape = RoundedCornerShape(12.dp),
-        color = if (selected) fastingColors.fastSoftBg else MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            width = if (selected) 1.5.dp else 1.dp,
-            color = if (selected) MaterialTheme.colorScheme.primary else fastingColors.cardBorder
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(18.dp)
-                    .clip(CircleShape)
-                    .background(swatchColor)
-                    .border(1.dp, fastingColors.cardBorder, CircleShape)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis
-            )
         }
     }
 }
@@ -664,9 +607,12 @@ private fun ShareCardScaledBox(
     modifier: Modifier = Modifier,
     captureLayer: GraphicsLayer? = null
 ) {
+    val lockedOptions = remember(options) {
+        options.copy(aspectRatio = ShareCardAspectRatio.CARD_3X4)
+    }
     BoxWithConstraints(modifier = modifier, contentAlignment = Alignment.Center) {
-        val logicalW = options.aspectRatio.logicalWidthDp.dp
-        val logicalH = options.aspectRatio.logicalHeightDp.dp
+        val logicalW = ShareCardAspectRatio.CARD_3X4.logicalWidthDp.dp
+        val logicalH = ShareCardAspectRatio.CARD_3X4.logicalHeightDp.dp
         val scale = minOf(maxWidth / logicalW, maxHeight / logicalH)
 
         Box(
@@ -687,7 +633,7 @@ private fun ShareCardScaledBox(
                     }
                 }
         ) {
-            ShareCardCanvas(payload = payload, rawOptions = options)
+            ShareCardCanvas(payload = payload, rawOptions = lockedOptions)
         }
     }
 }
@@ -697,13 +643,18 @@ private fun ShareCardCanvas(
     payload: ShareCardPayload,
     rawOptions: ShareCardOptions
 ) {
-    val options = payload.effectiveOptions(rawOptions)
-    val palette = remember(options.theme) { ShareCardPalette.forTheme(options.theme) }
-    val isStory = options.aspectRatio == ShareCardAspectRatio.STORY_9X16
+    val options = payload.effectiveOptions(rawOptions).copy(
+        aspectRatio = ShareCardAspectRatio.CARD_3X4
+    )
+    val palette = liveShareCardPalette()
+    val isStory = false
 
     Box(
         modifier = Modifier
-            .requiredSize(options.aspectRatio.logicalWidthDp.dp, options.aspectRatio.logicalHeightDp.dp)
+            .requiredSize(
+                ShareCardAspectRatio.CARD_3X4.logicalWidthDp.dp,
+                ShareCardAspectRatio.CARD_3X4.logicalHeightDp.dp
+            )
             .background(palette.background)
     ) {
         // Subtle Organic Minimal top radial glow
@@ -996,8 +947,11 @@ private fun ShareStaticRing(
                             }
                         )
                         .then(
-                            if (!unlocked) Modifier.border(1.dp, palette.cardBorder, CircleShape)
-                            else Modifier
+                            if (!unlocked && palette.cardBorderDp > 0f) {
+                                Modifier.border(palette.cardBorderDp.dp, palette.cardBorder, CircleShape)
+                            } else {
+                                Modifier
+                            }
                         ),
                     contentAlignment = Alignment.Center
                 ) {
@@ -1007,7 +961,7 @@ private fun ShareStaticRing(
                         ),
                         contentDescription = null,
                         modifier = Modifier.size(12.dp),
-                        tint = if (unlocked) Color.White else palette.textSecondary.copy(alpha = 0.75f)
+                        tint = if (unlocked) palette.accentText else palette.textSecondary.copy(alpha = 0.75f)
                     )
                 }
             }
@@ -1097,7 +1051,7 @@ private fun CompletedCardBody(
             ),
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
-            color = palette.textPrimary,
+            color = palette.headerText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -1188,7 +1142,7 @@ private fun WeeklyCardBody(
                     style = TabularNumStyle,
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary,
+                    color = palette.headerText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1215,9 +1169,13 @@ private fun WeeklyCardBody(
         // Bar Chart Card
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(palette.cardCornerDp.dp),
             color = palette.surfaceCard,
-            border = BorderStroke(1.dp, palette.cardBorder)
+            border = if (palette.cardBorderDp > 0f) {
+                BorderStroke(palette.cardBorderDp.dp, palette.cardBorder)
+            } else {
+                null
+            }
         ) {
             Column(
                 modifier = Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
@@ -1423,7 +1381,7 @@ private fun MonthlyHeatmapCardBody(
                     style = TabularNumStyle,
                     fontSize = 19.sp,
                     fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary,
+                    color = palette.headerText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1454,9 +1412,13 @@ private fun MonthlyHeatmapCardBody(
 
         Surface(
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(16.dp),
+            shape = RoundedCornerShape(palette.cardCornerDp.dp),
             color = palette.surfaceCard,
-            border = BorderStroke(1.dp, palette.cardBorder)
+            border = if (palette.cardBorderDp > 0f) {
+                BorderStroke(palette.cardBorderDp.dp, palette.cardBorder)
+            } else {
+                null
+            }
         ) {
             Column(
                 modifier = Modifier.padding(11.dp),
@@ -1554,7 +1516,7 @@ private fun ShareCardFooter(palette: ShareCardPalette) {
                 text = stringResource(R.string.app_name),
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = palette.textPrimary.copy(alpha = 0.82f)
+                color = palette.headerText.copy(alpha = 0.82f)
             )
         }
     }
@@ -1600,16 +1562,20 @@ private fun DualRhythmBrandMark() {
 @Composable
 private fun CardNeutralPill(text: String, palette: ShareCardPalette) {
     Surface(
-        shape = CircleShape,
-        color = palette.surfaceCard,
-        border = BorderStroke(1.dp, palette.cardBorder)
+        shape = RoundedCornerShape(palette.bentoCornerDp.dp),
+        color = palette.surfaceBento,
+        border = if (palette.bentoBorderDp > 0f) {
+            BorderStroke(palette.bentoBorderDp.dp, palette.cardBorder)
+        } else {
+            null
+        }
     ) {
         Text(
             text = text,
             style = TabularNumStyle,
             fontSize = 11.5.sp,
             fontWeight = FontWeight.SemiBold,
-            color = palette.textPrimary,
+            color = palette.bentoText,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
@@ -1620,9 +1586,13 @@ private fun CardNeutralPill(text: String, palette: ShareCardPalette) {
 @Composable
 private fun CardStreakPill(streak: Int, palette: ShareCardPalette) {
     Surface(
-        shape = CircleShape,
-        color = palette.surfaceCard,
-        border = BorderStroke(1.dp, palette.cardBorder)
+        shape = RoundedCornerShape(palette.bentoCornerDp.dp),
+        color = palette.surfaceBento,
+        border = if (palette.bentoBorderDp > 0f) {
+            BorderStroke(palette.bentoBorderDp.dp, palette.cardBorder)
+        } else {
+            null
+        }
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
@@ -1640,7 +1610,7 @@ private fun CardStreakPill(streak: Int, palette: ShareCardPalette) {
                 style = TabularNumStyle,
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = palette.textPrimary
+                color = palette.bentoText
             )
         }
     }
@@ -1657,9 +1627,13 @@ private fun ShareStatBox(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = palette.surfaceCard,
-        border = BorderStroke(1.dp, palette.cardBorder)
+        shape = RoundedCornerShape(palette.bentoCornerDp.dp),
+        color = palette.surfaceBento,
+        border = if (palette.bentoBorderDp > 0f) {
+            BorderStroke(palette.bentoBorderDp.dp, palette.cardBorder)
+        } else {
+            null
+        }
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 11.dp, vertical = 10.dp),
@@ -1691,7 +1665,7 @@ private fun ShareStatBox(
                     style = TabularNumStyle,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = palette.textPrimary,
+                    color = palette.bentoText,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
