@@ -53,8 +53,6 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.abs
 
 private val WheelItemHeight = 48.dp
@@ -63,8 +61,6 @@ private val MonthShortNames = listOf(
     "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
 )
 private val WheelYears = (2020..2035).toList()
-private val DateTimePreviewFormatter: DateTimeFormatter =
-    DateTimeFormatter.ofPattern("dd MMMM yyyy · h:mm a", Locale.US)
 
 @Composable
 fun KetoneWheelColumn(
@@ -463,9 +459,6 @@ fun KetoneDateTimePickerDialog(
     }
     var selectedTime by remember(initialInstant) { mutableStateOf(initialDateTime.toLocalTime()) }
     var selectedTab by remember(initialInstant) { mutableIntStateOf(1) }
-    val preview = remember(selectedDate, selectedTime) {
-        LocalDateTime.of(selectedDate, selectedTime).format(DateTimePreviewFormatter)
-    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -486,27 +479,6 @@ fun KetoneDateTimePickerDialog(
                 .padding(bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(studio.pillCornerDp.dp),
-                color = resolved.pill,
-                border = if (studio.pillBorderDp > 0f) {
-                    BorderStroke(studio.pillBorderDp.dp, resolved.border)
-                } else {
-                    null
-                }
-            ) {
-                Text(
-                    text = preview,
-                    color = resolved.pillText,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                )
-            }
             KetoneSegmentedBar(
                 options = listOf("Date", "Time"),
                 selectedIndex = selectedTab,

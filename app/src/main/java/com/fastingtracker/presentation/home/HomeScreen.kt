@@ -709,10 +709,10 @@ private fun TimerScreenBody(
                 }
             }
 
-            // Center Readout enclosed in compact pill matching the top plan selector
+            // Center Readout: hero timer stays plain, secondary elapsed/% sits in compact pill
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.padding(horizontal = 24.dp)
+                modifier = Modifier.padding(horizontal = 36.dp)
             ) {
                 Text(
                     text = subLabel,
@@ -721,41 +721,36 @@ private fun TimerScreenBody(
                     textAlign = TextAlign.Center
                 )
                 Spacer(modifier = Modifier.height(6.dp))
-                Surface(
-                    shape = RoundedCornerShape(studio.pillCornerDp.dp),
-                    color = resolved.pill,
-                    border = if (studio.pillBorderDp > 0f) {
-                        BorderStroke(studio.pillBorderDp.dp, resolved.border)
-                    } else {
-                        null
-                    }
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp)
+                Text(
+                    text = mainTimeText,
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontFeatureSettings = "tnum"
+                    ),
+                    color = resolved.mainText,
+                    maxLines = 1
+                )
+                if (secondaryReadout != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(studio.pillCornerDp.dp),
+                        color = resolved.pill,
+                        border = if (studio.pillBorderDp > 0f) {
+                            BorderStroke(studio.pillBorderDp.dp, resolved.border)
+                        } else {
+                            null
+                        }
                     ) {
                         Text(
-                            text = mainTimeText,
-                            style = MaterialTheme.typography.displaySmall.copy(
-                                fontFeatureSettings = "tnum",
-                                fontSize = 34.sp,
-                                fontWeight = FontWeight.Medium
+                            text = secondaryReadout,
+                            style = MaterialTheme.typography.labelMedium.copy(
+                                fontFeatureSettings = "tnum"
                             ),
+                            fontWeight = FontWeight.Medium,
                             color = resolved.pillText,
-                            maxLines = 1
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
                         )
-                        if (secondaryReadout != null) {
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = secondaryReadout,
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontFeatureSettings = "tnum"
-                                ),
-                                fontWeight = FontWeight.Medium,
-                                color = resolved.pillText.copy(alpha = 0.72f),
-                                textAlign = TextAlign.Center
-                            )
-                        }
                     }
                 }
             }

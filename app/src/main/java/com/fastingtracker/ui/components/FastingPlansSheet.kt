@@ -499,8 +499,6 @@ private fun PlanBuilderContent(
     onBack: () -> Unit,
     onSave: (name: String, fastingHours: Int, eatingHours: Int?) -> Unit
 ) {
-    val studio = LocalThemeStudioConfig.current
-    val resolved = LocalResolvedThemeColors.current
     val focusManager = LocalFocusManager.current
     var isExtended by remember { mutableStateOf(false) }
     var fastingHours by remember { mutableIntStateOf(16) }
@@ -508,11 +506,6 @@ private fun PlanBuilderContent(
 
     val eatingHours = if (isExtended) null else 24 - fastingHours
     val ratioText = if (isExtended) "$fastingHours:00" else "$fastingHours:${24 - fastingHours}"
-    val subtitle = if (isExtended) {
-        stringResource(R.string.plan_extended_short, fastingHours)
-    } else {
-        stringResource(R.string.plan_daily_desc, fastingHours, 24 - fastingHours)
-    }
 
     Column(
         modifier = Modifier
@@ -523,59 +516,6 @@ private fun PlanBuilderContent(
             .padding(bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Live Hero Preview Card
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(studio.cardCornerDp.dp),
-            color = resolved.bento,
-            border = if (studio.bentoBorderDp > 0f) {
-                BorderStroke(studio.bentoBorderDp.dp, resolved.border)
-            } else {
-                null
-            }
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text(
-                    text = ratioText,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = resolved.bentoText
-                )
-                val previewEating = if (isExtended) 0 else 24 - fastingHours
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(5.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(fastingHours.coerceAtLeast(1).toFloat())
-                            .fillMaxHeight()
-                            .clip(CircleShape)
-                            .background(resolved.fastingWindowBar)
-                    )
-                    if (previewEating > 0) {
-                        Box(
-                            modifier = Modifier
-                                .weight(previewEating.toFloat())
-                                .fillMaxHeight()
-                                .clip(CircleShape)
-                                .background(resolved.eatingWindowBar)
-                        )
-                    }
-                }
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = resolved.suggestionText
-                )
-            }
-        }
-
         KetoneSegmentedBar(
             options = listOf(
                 stringResource(R.string.plan_category_daily),
